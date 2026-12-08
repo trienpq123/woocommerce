@@ -28,7 +28,7 @@ class BannerRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'status' => ['required', Rule::enum(BannersStatus::class)],
             'link' => ['nullable', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
             'position' => ['required', Rule::enum(Position::class)],
             'sort' => ['required', 'integer'],
             'start_date' => ['nullable', 'date'],

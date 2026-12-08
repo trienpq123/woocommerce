@@ -3,6 +3,8 @@
 namespace App\Services\Crawler\Parsers;
 
 use App\Core\FieldRegistry\FieldManager;
+use App\Services\Security\OutboundUrlGuard;
+use App\Services\Security\UnsafeUrlException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -15,7 +17,12 @@ use Illuminate\Support\Facades\Log;
 class CellphoneSParser
 {
     private const BASE_URL = 'https://cellphones.com.vn';
-    private const TIMEOUT  = 15;
+    private const TIMEOUT  = 10;
+    private const CONNECT_TIMEOUT = 5;
+    private const MAX_BODY_BYTES = 5 * 1024 * 1024;
+
+    /** Domains (and their subdomains) the crawler may fetch. */
+    public const ALLOWED_DOMAINS = ['cellphones.com.vn'];
 
     private const HEADERS = [
         'User-Agent'      => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -23,27 +30,46 @@ class CellphoneSParser
         'Accept'          => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     ];
 
+    public function __construct(private OutboundUrlGuard $guard) {}
+
     /**
      * Crawl specs từ URL sản phẩm CellphoneS.
      *
      * @param  string $url  Full URL hoặc slug (vd: "iphone-15-pro-max.html")
      * @return array        ['spec_key' => 'spec_value', ...]
+     *
+     * @throws UnsafeUrlException khi URL không thuộc allowlist hoặc trỏ tới IP nội bộ (SSRF)
      */
     public function parse(string $url): array
     {
         $url = $this->normalizeUrl($url);
 
+        // SSRF guard: https + allowlisted host + public IP only. Throws before any request.
+        $target = $this->guard->check($url, self::ALLOWED_DOMAINS);
+
         try {
             $response = Http::withHeaders(self::HEADERS)
                 ->timeout(self::TIMEOUT)
-                ->get($url);
+                ->connectTimeout(self::CONNECT_TIMEOUT)
+                ->withoutRedirecting()
+                ->withOptions([
+                    // Pin the connection to the IP we validated (prevents DNS rebinding).
+                    'curl' => [CURLOPT_RESOLVE => ["{$target['host']}:443:{$target['ip']}"]],
+                ])
+                ->get($target['url']);
 
             if (! $response->successful()) {
                 Log::warning("CellphoneSParser: HTTP {$response->status()} for {$url}");
                 return [];
             }
 
-            return $this->extractSpecs($response->body());
+            $body = $response->body();
+            if (strlen($body) > self::MAX_BODY_BYTES) {
+                Log::warning("CellphoneSParser: response too large for {$url}");
+                return [];
+            }
+
+            return $this->extractSpecs($body);
         } catch (\Throwable $e) {
             Log::error("CellphoneSParser error: {$e->getMessage()} — URL: {$url}");
             return [];
@@ -181,7 +207,9 @@ class CellphoneSParser
 
     private function normalizeUrl(string $url): string
     {
-        if (str_starts_with($url, 'http')) {
+        $url = trim($url);
+
+        if (preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url)) {
             return $url;
         }
 
