@@ -98,9 +98,9 @@ class CartService
             $cart[$cartKey]['quantity'] += $quantity;
         } else {
             // Effective price: use sale_price if set and > 0, else price
-            $basePrice = $variant ? ($variant->price ?? 0) : ($product->price ?? 0);
+            // Display only: checkout always re-prices from the DB (CheckoutService).
             $baseSalePrice = $variant ? ($variant->sale_price ?? 0) : ($product->sale_price ?? 0);
-            $effectivePrice = ($baseSalePrice > 0 && $baseSalePrice < $basePrice) ? $baseSalePrice : $basePrice;
+            $effectivePrice = $this->productService->getEffectivePrice($product, $variant);
 
             $image = getImageUrl($variant?->image ?: ($product->image[0] ?? null));
 
