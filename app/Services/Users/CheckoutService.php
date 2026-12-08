@@ -11,6 +11,7 @@ use App\Notifications\OrderConfirmation;
 use App\Repositories\Users\Contracts\OrdersRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class CheckoutService
 {
@@ -91,7 +92,7 @@ class CheckoutService
             $total = max(0, $subTotal - $discountAmount + $shippingFee);
 
             $order = $this->orderRepository->create([
-                'order_number' => 'ORD-'.uniqid(),
+                'order_number' => $this->generateOrderNumber(),
                 'user_id' => $userId,
                 'name' => $data['full_name'] ?? '',
                 'email' => $data['email_address'] ?? '',
@@ -114,6 +115,8 @@ class CheckoutService
             $items = array_map(fn (array $line) => [
                 'product_id' => $line['product_id'],
                 'product_variant_id' => $line['variant']?->id,
+                'product_name' => $line['product']->title,
+                'variant_name' => $line['variant']?->name ?: null,
                 'order_id' => $order->id,
                 'quantity' => $line['quantity'],
                 'price' => $line['price'],
@@ -181,6 +184,23 @@ class CheckoutService
         } catch (\Throwable $e) {
             Log::warning('Admin order notification failed: '.$e->getMessage());
         }
+    }
+
+    /**
+     * ORD-yymmdd-XXXXXXXX (8 random [A-Z0-9]); not sequential, so it cannot be guessed from another
+     * order. orders.order_number is unique in the DB; retry on the (very unlikely) collision.
+     */
+    private function generateOrderNumber(): string
+    {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $number = 'ORD-'.now()->format('ymd').'-'.Str::upper(Str::random(8));
+
+            if (! Orders::query()->where('order_number', $number)->exists()) {
+                return $number;
+            }
+        }
+
+        throw new \RuntimeException('Could not generate a unique order number.');
     }
 
     private function buildAddress(array $data): string
