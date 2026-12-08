@@ -38,8 +38,7 @@ class PaymentService
             'status' => OrderStatus::PROCESS->value,
         ]);
 
-        // Dispatch to job orderconfirmation
-        \App\Jobs\OrderConfirmationJob::dispatch($order);
+        // Confirmation mail is already sent once by CheckoutService after the order commit.
 
         return route('order.success', $order->id);
     }
