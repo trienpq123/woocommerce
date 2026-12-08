@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
 use App\Enums\ArticleStatus;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\ArticleRequest;
 use App\Services\Admin\ArticleService;
 use App\Services\Admin\CategoryService;
@@ -101,7 +102,7 @@ class ArticleController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(ArticleRequest $request, string $locale, string $slug)
+    public function update(ArticleRequest $request, string $slug)
     {
         $data = $request->validated();
         try {
@@ -119,7 +120,7 @@ class ArticleController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $locale, string $id)
+    public function destroy(string $id)
     {
         $this->articleService->deleteRole($id);
 

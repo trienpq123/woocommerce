@@ -24,7 +24,7 @@ class IndexController extends Controller
         $this->articleService = $articleService;
     }
 
-    public function getAll(string $locale, string $type): JsonResponse
+    public function getAll(string $type): JsonResponse
     {
         $data = match ($type) {
             MenuItemTypes::PRODUCT->value => $this->productService->getAll(),

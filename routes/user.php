@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Ajax\CouponController;
 use App\Http\Controllers\Ajax\ProvinceController;
-use App\Http\Controllers\ContactController;
 use App\Http\Controllers\Users\AboutController;
 use App\Http\Controllers\Users\AddressController;
 use App\Http\Controllers\Users\Auth\AuthController;
@@ -10,6 +9,7 @@ use App\Http\Controllers\Users\BlogController;
 use App\Http\Controllers\Users\CartController;
 use App\Http\Controllers\Users\CategoryController;
 use App\Http\Controllers\Users\CheckoutController;
+use App\Http\Controllers\Users\ContactController;
 use App\Http\Controllers\Users\IndexController;
 use App\Http\Controllers\Users\InvoiceController;
 use App\Http\Controllers\Users\OrderController;
@@ -19,11 +19,12 @@ use App\Http\Controllers\Users\ProductDetailController;
 use App\Http\Controllers\Users\ProfileController;
 use App\Http\Controllers\Users\ReviewController;
 use App\Http\Controllers\Users\SearchController;
+use App\Http\Controllers\Users\SitemapController;
 use App\Http\Controllers\Users\SocialAuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [IndexController::class, 'index'])->name('index');
-Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 // group product
 Route::prefix('product')->group(function () {
     Route::get('/{slug}', [ProductDetailController::class, 'index'])->name('product.detail');
@@ -111,7 +112,6 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'login'])->name('login');
     Route::post('/login', [AuthController::class, 'postLogin'])->name('loginPost');
     Route::post('/register', [AuthController::class, 'postRegister'])->name('register');
-    Route::get('/verify-email/{id}/{hash}', [AuthController::class, 'verify'])->name('verify.email');
 });
 
 Route::middleware('auth')->group(function () {
