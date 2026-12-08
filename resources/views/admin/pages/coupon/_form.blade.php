@@ -9,9 +9,9 @@
   <div class="col-md-6 mb-3">
     <label class="font-weight-bold">Loại giảm giá <span class="text-danger">*</span></label>
     <select name="type" id="coupon-type" class="form-control @error('type') is-invalid @enderror">
-      <option value="percent" {{ old('type', $coupon->type ?? '') === 'percent' ? 'selected' : '' }}>Phần trăm (%)</option>
-      <option value="fixed" {{ old('type', $coupon->type ?? '') === 'fixed' ? 'selected' : '' }}>Số tiền cố định (₫)</option>
-      <option value="free_ship" {{ old('type', $coupon->type ?? '') === 'free_ship' ? 'selected' : '' }}>Miễn phí vận chuyển</option>
+      <option value="percent" {{ old('type', $coupon->type?->value ?? '') === 'percent' ? 'selected' : '' }}>Phần trăm (%)</option>
+      <option value="fixed" {{ old('type', $coupon->type?->value ?? '') === 'fixed' ? 'selected' : '' }}>Số tiền cố định (₫)</option>
+      <option value="free_ship" {{ old('type', $coupon->type?->value ?? '') === 'free_ship' ? 'selected' : '' }}>Miễn phí vận chuyển</option>
     </select>
     @error('type')<div class="invalid-feedback">{{ $message }}</div>@enderror
   </div>
@@ -21,7 +21,7 @@
     <input type="number" name="value" class="form-control @error('value') is-invalid @enderror"
       value="{{ old('value', $coupon->value ?? 0) }}" min="0" step="0.01">
     <small class="form-text text-muted" id="value-hint">
-      @if(($coupon->type ?? '') === 'percent') Nhập phần trăm giảm (VD: 10 cho 10%) @else Nhập số tiền giảm (VNĐ) @endif
+      @if(($coupon->type?->value ?? '') === 'percent') Nhập phần trăm giảm (VD: 10 cho 10%) @else Nhập số tiền giảm (VNĐ) @endif
     </small>
     @error('value')<div class="invalid-feedback">{{ $message }}</div>@enderror
   </div>

@@ -31,13 +31,13 @@
                 <td>{{ $coupon->id }}</td>
                 <td><strong>{{ $coupon->code }}</strong></td>
                 <td>
-                  @if($coupon->type === 'percent') <span class="badge badge-info">%</span>
-                  @elseif($coupon->type === 'fixed') <span class="badge badge-primary">₫</span>
+                  @if($coupon->type?->value === 'percent') <span class="badge badge-info">%</span>
+                  @elseif($coupon->type?->value === 'fixed') <span class="badge badge-primary">₫</span>
                   @else <span class="badge badge-success">🚚 Free ship</span> @endif
                 </td>
                 <td>
-                  @if($coupon->type === 'percent') {{ $coupon->value }}%
-                  @elseif($coupon->type === 'fixed') {{ number_format($coupon->value, 0, ',', '.') }}₫
+                  @if($coupon->type?->value === 'percent') {{ $coupon->value }}%
+                  @elseif($coupon->type?->value === 'fixed') {{ number_format($coupon->value, 0, ',', '.') }}₫
                   @else Miễn phí ship @endif
                 </td>
                 <td>{{ $coupon->used_count }} / {{ $coupon->usage_limit ?? '∞' }}</td>

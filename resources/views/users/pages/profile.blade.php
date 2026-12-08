@@ -137,11 +137,11 @@
                       <td class="py-3 px-4 text-red-600 font-semibold">{{ number_format($order->total_amount) }}₫</td>
                       <td class="py-3 px-4">
                         <span class="px-2 py-1 rounded-full text-xs font-medium
-                          @if($order->status === 'delivered') bg-green-100 text-green-700
-                          @elseif($order->status === 'cancelled') bg-gray-100 text-gray-600
-                          @elseif($order->status === 'pending') bg-yellow-100 text-yellow-700
+                          @if($order->status === \App\Enums\OrderStatus::DELIVERED) bg-green-100 text-green-700
+                          @elseif($order->status === \App\Enums\OrderStatus::CANCEL) bg-gray-100 text-gray-600
+                          @elseif($order->status === \App\Enums\OrderStatus::PROCESS) bg-yellow-100 text-yellow-700
                           @else bg-blue-100 text-blue-700 @endif">
-                          {{ $order->status }}
+                          {{ $order->status?->label() }}
                         </span>
                       </td>
                       <td class="py-3 px-4">

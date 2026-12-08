@@ -322,7 +322,7 @@
               </div>
               <div class="flex justify-between">
                 <span>Phí vận chuyển</span>
-                <span id="shipping-fee-display" class="font-semibold text-green-600">30.000₫</span>
+                <span id="shipping-fee-display" class="font-semibold text-green-600">{{ session('applied_coupon.type') === 'free_ship' ? 'Miễn phí' : number_format(\App\Models\Coupon::FLAT_SHIPPING_FEE, 0, ',', '.').'₫' }}</span>
               </div>
               <div class="flex justify-between" id="discount-row"
                 style="{{ session('applied_coupon') ? '' : 'display:none' }}">
@@ -336,7 +336,7 @@
             <div class="border-t border-gray-100 pt-4 mt-4 flex justify-between items-center">
               <span class="text-gray-700 font-semibold">Tổng cộng</span>
               <span id="summary-total-amount" class="text-2xl font-extrabold text-red-600">
-                {{ number_format($totalAmount + 30000 - session('applied_coupon.discount', 0), 0, ',', '.') }}₫
+                {{ number_format(max(0, $totalAmount - session('applied_coupon.discount', 0) + (session('applied_coupon.type') === 'free_ship' ? 0 : \App\Models\Coupon::FLAT_SHIPPING_FEE)), 0, ',', '.') }}₫
               </span>
             </div>
 
@@ -358,15 +358,20 @@
 @push('scripts')
   <script>
     const SUBTOTAL = {{ $totalAmount }};
-    const SHIPPING_FEE = 30000;
+    const SHIPPING_FEE = {{ \App\Models\Coupon::FLAT_SHIPPING_FEE }};
     let currentDiscount = {{ session('applied_coupon.discount', 0) }};
     let isFreeShip = {{ session('applied_coupon.type') === 'free_ship' ? 'true' : 'false' }};
 
+    // Display only: the authoritative amounts are computed by the server (CheckoutService).
+    // Prefer `shipping_fee` / `total` from the coupon response when the server sends them.
+    let serverShipping = null;
+    let serverTotal = null;
+
     function updateTotal() {
-      const shipping = isFreeShip ? 0 : SHIPPING_FEE;
-      const total = SUBTOTAL - currentDiscount + shipping;
+      const shipping = serverShipping !== null ? serverShipping : (isFreeShip ? 0 : SHIPPING_FEE);
+      const total = serverTotal !== null ? serverTotal : SUBTOTAL - currentDiscount + shipping;
       document.getElementById('summary-total-amount').textContent = formatMoney(Math.max(0, total)) + '₫';
-      document.getElementById('shipping-fee-display').textContent = isFreeShip ? 'Miễn phí' : formatMoney(SHIPPING_FEE) + '₫';
+      document.getElementById('shipping-fee-display').textContent = shipping === 0 ? 'Miễn phí' : formatMoney(shipping) + '₫';
     }
 
     function formatMoney(n) {
@@ -407,6 +412,8 @@
           if (data.success) {
             currentDiscount = data.discount;
             isFreeShip = data.type === 'free_ship';
+            serverShipping = data.shipping_fee ?? null;
+            serverTotal = data.total ?? null;
             document.getElementById('discount-row').style.display = '';
             document.getElementById('discount-display').textContent = '-' + data.discount_formatted;
             const btnGroup = document.getElementById('coupon-input-group');
@@ -440,6 +447,8 @@
           });
           currentDiscount = 0;
           isFreeShip = false;
+          serverShipping = null;
+          serverTotal = null;
           document.getElementById('discount-row').style.display = 'none';
           const btnGroup = document.getElementById('coupon-input-group');
           btnGroup.innerHTML = `
