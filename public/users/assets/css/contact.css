@@ -1,0 +1,35 @@
+/* Custom styles for animations and unique elements */
+.form-input-field {
+  transition: border-color 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.form-input-field:focus {
+  border-color: #ef4444;
+  /* red-500 */
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+  /* red-500 with opacity */
+  outline: none;
+}
+
+.submit-button {
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.submit-button:hover {
+  transform: translateY(-2px);
+  /* Nâng nút lên nhẹ */
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+  /* Shadow nổi bật hơn */
+}
+
+.info-card {
+  transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.info-card:hover {
+  transform: translateY(-3px);
+  /* Nâng thẻ thông tin lên nhẹ */
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  /* Shadow nổi bật hơn */
+}

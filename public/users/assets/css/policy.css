@@ -1,0 +1,65 @@
+/* Custom styles for animations and unique elements */
+.policy-tab-button {
+  transition: all 0.3s ease-in-out;
+  border-bottom: 2px solid transparent;
+}
+
+.policy-tab-button.active {
+  border-color: #ef4444;
+  /* red-500 */
+  color: #ef4444;
+  /* red-500 */
+  font-weight: 700;
+}
+
+.policy-tab-button:hover:not(.active) {
+  color: #dc2626;
+  /* red-600 */
+}
+
+.policy-content-section {
+  animation: fadeIn 0.5s ease-out;
+  /* Simple fade-in animation */
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.accordion-header {
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+.accordion-header:hover {
+  background-color: #fef2f2;
+  /* red-50 */
+}
+
+.accordion-header.active .accordion-icon {
+  transform: rotate(180deg);
+}
+
+.accordion-icon {
+  transition: transform 0.3s ease-in-out;
+}
+
+.accordion-content {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.5s ease-out, padding 0.5s ease-out;
+}
+
+.accordion-content.open {
+  max-height: 1000px;
+  /* Adjust as needed for content height */
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}

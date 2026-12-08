@@ -1,0 +1,46 @@
+/* Custom styles for animations and unique elements */
+.form-input-field {
+  transition: border-color 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.form-input-field:focus {
+  border-color: #ef4444;
+  /* red-500 */
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+  /* red-500 with opacity */
+  outline: none;
+}
+
+.payment-option {
+  border: 2px solid #e5e7eb;
+  /* gray-200 */
+  border-radius: 0.75rem;
+  /* rounded-xl */
+  transition: all 0.2s ease-in-out;
+}
+
+.payment-option.active {
+  border-color: #ef4444;
+  /* red-500 */
+  background-color: #fef2f2;
+  /* red-50 */
+  box-shadow: 0 0 0 2px #ef4444;
+}
+
+.payment-option:hover:not(.active) {
+  border-color: #fca5a5;
+  /* red-300 */
+  box-shadow: 0 0 0 1px #fca5a5;
+}
+
+.place-order-button {
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.place-order-button:hover {
+  transform: translateY(-2px);
+  /* Nâng nút lên nhẹ */
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+  /* Shadow nổi bật hơn */
+}

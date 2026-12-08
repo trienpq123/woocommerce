@@ -1,0 +1,5 @@
+worktree:
+  sharedDirectories:
+    - vendor
+setup:
+  - composer install || true

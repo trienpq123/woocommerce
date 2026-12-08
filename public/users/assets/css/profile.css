@@ -1,0 +1,56 @@
+/* Custom styles for animations and unique elements */
+.sidebar-menu-item {
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out, transform 0.1s ease-in-out;
+}
+
+.sidebar-menu-item:hover {
+  background-color: #fef2f2;
+  /* red-50 */
+  color: #ef4444;
+  /* red-500 */
+  transform: translateX(3px);
+  /* Nhẹ nhàng trượt sang phải */
+}
+
+.sidebar-menu-item.active {
+  background-color: #ef4444;
+  /* red-500 */
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 4px 8px rgba(239, 68, 68, 0.2);
+}
+
+.content-card {
+  transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.content-card:hover {
+  transform: translateY(-3px);
+  /* Nâng thẻ nội dung lên nhẹ */
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  /* Shadow nổi bật hơn */
+}
+
+.form-input-field {
+  transition: border-color 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.form-input-field:focus {
+  border-color: #ef4444;
+  /* red-500 */
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+  /* red-500 with opacity */
+  outline: none;
+}
+
+.action-button {
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.action-button:hover {
+  transform: translateY(-2px);
+  /* Nâng nút lên nhẹ */
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+  /* Shadow nổi bật hơn */
+}

@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'email' => 'Email',
+    'placeholder email' => 'Enter your Email',
+    'password' => 'Password',
+    'placeholder password' => 'Enter your Password',
+    'remember' => 'Remember me',
+    'forgot_pass' => 'Forgot password',
+    'recapcha_error' => 'Verification reCAPCHA failed',
+    'profile' => 'Profile',
+    'profile_info' => 'Profile Info',
+    'profile_verified' => 'Verified',
+    'profile_not_verified' => 'Not Verified',
+    'change_password' => 'Change Password',
+    'social_media' => 'Social Media',
+    'forgot_password' => 'Forgot Password',
+    'required_reset_password' => 'Require Reset Password',
+    'reset_password_link' => 'Reset password link',
+    'reset_password_notification' => 'Reset Password Notification',
+    'reset_password' => 'Reset Password',
+    'enter_new_password' => 'Enter New Password',
+    'new_password' => 'New Password',
+    'confirm_password' => 'Confirm Password',
+    'enter_confirmation' => 'Enter Confirmation',
+    'button' => [
+        'submit' => 'Submit',
+    ],
+    'no_data_found' => 'No data found',
+];

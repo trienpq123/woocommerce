@@ -1,0 +1,115 @@
+           .dd-handle {
+               height: auto;
+               padding: 8px 15px;
+               margin: 5px 0;
+               position: relative;
+               cursor: move;
+               background: #f8f9fa;
+               border: 1px solid #ddd;
+               border-radius: 4px;
+           }
+
+           .dd3-content {
+               display: flex;
+               align-items: center;
+               justify-content: space-between;
+               height: 100%;
+               padding: 8px 15px;
+               margin: 0;
+               background: #fff;
+               border: 1px solid #ddd;
+               border-radius: 4px;
+           }
+
+           .dd-list .dd-list {
+               padding-left: unset;
+           }
+
+           .dd3-handle {
+               position: absolute;
+               margin: 0;
+               left: 0;
+               top: 0;
+               cursor: move;
+               width: 30px;
+               height: 100%;
+               background: #e9ecef;
+               border: 1px solid #ddd;
+               border-radius: 4px 0 0 4px;
+           }
+
+           .dd3-handle:before {
+               content: '≡';
+               display: block;
+               position: absolute;
+               left: 0;
+               right: 0;
+               top: 50%;
+               transform: translateY(-50%);
+               text-align: center;
+               font-size: 20px;
+               font-weight: normal;
+               color: #666;
+           }
+
+           .item-actions {
+               display: none;
+               position: absolute;
+               right: 15px;
+               top: 50%;
+               transform: translateY(-50%);
+               z-index: 1;
+           }
+
+           .dd-item:hover>.dd3-content>.item-actions {
+               display: flex;
+               align-items: center;
+           }
+
+           .dd-item .btn {
+               padding: 4px 8px;
+               margin-left: 5px;
+               border-radius: 4px;
+               transition: all 0.2s;
+           }
+
+           .dd-item .btn:hover {
+               transform: translateY(-1px);
+           }
+
+           .dd-item .btn i {
+               font-size: 14px;
+           }
+
+           .dd-empty,
+           .dd-placeholder {
+               background: rgba(0, 0, 0, 0.03);
+               border: 1px dashed #aaa;
+               min-height: 40px;
+               margin: 5px 0;
+               border-radius: 4px;
+           }
+
+           .dd-dragel {
+               opacity: 0.8;
+           }
+
+           .dd-dragel .dd3-content {
+               box-shadow: 2px 4px 6px rgba(0, 0, 0, 0.1);
+           }
+
+           .dd-empty,
+           .dd-item,
+           .dd-placeholder {
+               padding-left: 30px;
+           }
+
+           .dd3-item .dd3-handle:before {
+               position: absolute;
+               top: 50% !important;
+           }
+
+           .dd3-content,
+           .dd-handle {
+               position: relative;
+           }

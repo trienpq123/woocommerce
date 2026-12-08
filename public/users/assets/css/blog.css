@@ -1,0 +1,167 @@
+/* Custom styles for animations and unique elements */
+.article-card {
+  transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.article-card:hover {
+  transform: translateY(-5px);
+  /* Nâng thẻ bài viết lên nhẹ */
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+  /* Shadow nổi bật hơn */
+}
+
+.sidebar-item {
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+.sidebar-item:hover {
+  background-color: #fef2f2;
+  /* red-50 */
+  color: #ef4444;
+  /* red-500 */
+}
+
+.pagination-link {
+  transition: all 0.2s ease-in-out;
+}
+
+.pagination-link.active {
+  background-color: #ef4444;
+  /* red-500 */
+  color: white;
+  font-weight: 600;
+}
+
+.pagination-link:hover:not(.active) {
+  background-color: #fca5a5;
+  /* red-300 */
+}
+
+.article-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  /* rounded-xl */
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.article-content blockquote {
+  border-left: 4px solid #ef4444;
+  /* red-500 */
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+  font-style: italic;
+  color: #4b5563;
+  /* gray-600 */
+}
+
+.article-content h2,
+.article-content h3 {
+  color: #1f2937;
+  /* gray-900 */
+  margin-top: 2.5rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+
+.article-content h2 {
+  font-size: 1.875rem;
+  /* text-3xl */
+}
+
+.article-content h3 {
+  font-size: 1.5rem;
+  /* text-2xl */
+}
+
+.social-share-button {
+  transition: all 0.2s ease-in-out;
+}
+
+.social-share-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.related-article-card {
+  transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.related-article-card:hover {
+  transform: translateY(-5px);
+  /* Nâng thẻ lên nhẹ */
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+  /* Shadow nổi bật hơn */
+}
+
+.comment-input-field {
+  transition: border-color 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.comment-input-field:focus {
+  border-color: #ef4444;
+  /* red-500 */
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+  /* red-500 with opacity */
+  outline: none;
+}
+
+/* Styles for the summary modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal-content {
+  background-color: white;
+  padding: 2rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  max-width: 600px;
+  width: 90%;
+  transform: translateY(-20px);
+  transition: transform 0.3s ease-in-out;
+}
+
+.modal-overlay.open .modal-content {
+  transform: translateY(0);
+}
+
+.loading-spinner {
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #ef4444;
+  /* red-500 */
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin: 2rem auto;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}

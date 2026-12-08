@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Orders extends Model
+{
+    use Notifiable, HasFactory;
+
+    protected $fillable = [
+        'order_number',
+        'user_id',
+        'name',
+        'phone',
+        'email',
+        'address',
+        'province',
+        'district',
+        'ward',
+        'status',
+        'sub_total',
+        'total',
+        'coupon_code',
+        'discount_amount',
+        'shipping_fee',
+        'payment_method',
+        'payment_status',
+        'note',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function getTotalAmountAttribute()
+    {
+        return $this->total;
+    }
+
+    protected $casts = [
+        'payment_method' => PaymentMethod::class,
+        'payment_status' => PaymentStatus::class,
+        'status' => OrderStatus::class,
+    ];
+
+    public function orderDetails()
+    {
+        return $this->hasMany(OrderDetails::class, 'order_id');
+    }
+
+    public function paymentTransactions()
+    {
+        return $this->hasMany(PaymentTransaction::class, 'order_id');
+    }
+
+    public function latestTransaction()
+    {
+        return $this->hasOne(PaymentTransaction::class, 'order_id')->latestOfMany();
+    }
+
+    /**
+     * Route notifications for the mail channel.
+     *
+     * @param  \Illuminate\Notifications\Notification  $notification
+     * @return array|string
+     */
+    public function routeNotificationForMail($notification)
+    {
+        return $this->email;
+    }
+}

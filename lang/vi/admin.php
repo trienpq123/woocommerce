@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'email' => 'Email',
+    'placeholder email' => 'Nhập email của bạn',
+    'password' => 'Mật khẩu',
+    'placeholder password' => 'Nhập mật khẩu của bạn',
+    'remember' => 'Ghi nhớ đăng nhập',
+    'forgot_pass' => 'Quên mật khẩu',
+    'recapcha_error' => 'Xác thực reCAPCHA thất bại',
+    'profile' => 'Hồ sơ',
+    'profile_info' => 'Thông tin hồ sơ',
+    'profile_verified' => 'Đã xác thực',
+    'profile_not_verified' => 'Chưa xác thực',
+    'change_password' => 'Đổi mật khẩu',
+    'social_media' => 'Mạng xã hội',
+    'forgot_password' => 'Quên mật khẩu',
+    'required_reset_password' => 'Yêu cầu đặt lại mật khẩu',
+    'reset_password_link' => 'Liên kết đặt lại mật khẩu',
+    'reset_password_notification' => 'Thông báo đặt lại mật khẩu',
+    'reset_password' => 'Đặt lại mật khẩu',
+    'enter_new_password' => 'Nhập mật khẩu mới',
+    'new_password' => 'Mật khẩu mới',
+    'confirm_password' => 'Xác nhận mật khẩu',
+    'enter_confirmation' => 'Nhập xác nhận',
+    'button' => [
+        'submit' => 'Gửi',
+    ],
+    'no_data_found' => 'Không tìm thấy dữ liệu',
+];

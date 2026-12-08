@@ -1,0 +1,55 @@
+/* Thông báo thành công */
+.toast-success {
+    background-color: #1abc9c !important;  /* xanh ngọc */
+    color: #fff !important;
+}
+
+/* Thông báo lỗi */
+.toast-error {
+    background-color: #e74c3c !important;  /* đỏ */
+    color: #fff !important;
+}
+
+/* Thông báo cảnh báo */
+.toast-warning {
+    background-color: #f39c12 !important;  /* vàng cam */
+    color: #fff !important;
+}
+
+/* Thông báo info */
+.toast-info {
+    background-color: #3498db !important;  /* xanh dương */
+    color: #fff !important;
+}
+
+.product-card {
+    transform-style: preserve-3d;
+    transition: transform 0.5s ease;
+}
+
+.product-card:hover {
+    transform: perspective(1000px) rotateX(5deg) rotateY(5deg) scale(1.03);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+}
+
+.dark .product-card {
+    background-color: #1a202c;
+}
+
+.shimmer-bg {
+    background-image: linear-gradient(90deg, #1e293b 0%, #334155 20%, #1e293b 40%);
+    background-size: 200% 100%;
+    animation: shimmer 2s linear infinite;
+}
+
+.btn-remove-image {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background-color: rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    padding: 2px 5px;
+    cursor: pointer;
+    font-size: 12px;
+    z-index: 1000;
+}

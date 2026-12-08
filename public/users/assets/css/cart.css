@@ -1,0 +1,37 @@
+/* Custom styles for animations and unique elements */
+.cart-item-card {
+  transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.cart-item-card:hover {
+  transform: translateY(-2px);
+  /* Nâng thẻ sản phẩm lên nhẹ */
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+  /* Shadow nổi bật hơn */
+}
+
+.quantity-button {
+  transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
+}
+
+.quantity-button:hover {
+  background-color: #fef2f2;
+  /* red-50 */
+  transform: scale(1.05);
+}
+
+.quantity-button:active {
+  transform: scale(0.95);
+}
+
+.checkout-button {
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.checkout-button:hover {
+  transform: translateY(-2px);
+  /* Nâng nút lên nhẹ */
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+  /* Shadow nổi bật hơn */
+}
