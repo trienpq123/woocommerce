@@ -236,6 +236,16 @@
 
                                                                     </div>
                                                                 </div>
+                                                                <form action="{{ route('admin.2fa.recovery-codes') }}" method="post" class="mb-4">
+                                                                    @csrf
+                                                                    <h6>Tạo lại recovery code</h6>
+                                                                    <p class="text-muted small">Các recovery code cũ sẽ bị vô hiệu. Mã mới chỉ hiển thị một lần.</p>
+                                                                    <input type="password" name="current_password" class="form-control mb-2" placeholder="Mật khẩu hiện tại" autocomplete="current-password" required>
+                                                                    <input type="text" name="one_time_password" class="form-control mb-2" placeholder="Mã OTP (6 số)" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+                                                                    <button type="submit" class="btn btn-outline-primary">
+                                                                        <i class="fas fa-sync"></i> Tạo lại recovery code
+                                                                    </button>
+                                                                </form>
                                                                 <form action="{{ route('admin.2fa.disable') }}" method="post">
                                                                     @csrf
                                                                     <input type="password" name="current_password" class="form-control mb-2" placeholder="Mật khẩu hiện tại" autocomplete="current-password" required>
