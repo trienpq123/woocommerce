@@ -1,5 +1,12 @@
-worktree:
-  sharedDirectories:
-    - vendor
+# Mỗi worktree có vendor RIÊNG. Không dùng sharedDirectories cho vendor:
+# symlink khiến composer autoload nạp app/ của checkout gốc (ARCH-20).
 setup:
-  - composer install || true
+  # Clone vendor từ checkout gốc (APFS copy-on-write, nhanh), rồi dump-autoload
+  # để classmap trỏ vào app/ của worktree này. Không có thì composer install.
+  - |
+    ROOT="$(git rev-parse --path-format=absolute --git-common-dir | sed 's|/\.git$||')"
+    if [ -d "$ROOT/vendor" ] && [ ! -d vendor ] && cp -c -R "$ROOT/vendor" vendor 2>/dev/null; then
+      composer dump-autoload
+    else
+      composer install --no-interaction
+    fi
