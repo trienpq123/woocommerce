@@ -39,8 +39,15 @@ class CheckoutService
     public function createOrder(array $data, ?array $appliedCoupon = null): Orders
     {
         $userId = $data['user_id'] ?? auth()->id();
+        // Backward compatible fallback; the controller passes the applied coupon explicitly.
+        $appliedCoupon ??= session('applied_coupon');
 
         return DB::transaction(function () use ($data, $appliedCoupon, $userId) {
+            // Lock order is always: coupon row first, then products (ascending id), then variants.
+            if (! empty($appliedCoupon['code'])) {
+                $this->assertCouponStillUsable((string) $appliedCoupon['code']);
+            }
+
             $lines = $this->validateCartItems($data['carts'] ?? []);
             $subTotal = (float) array_sum(array_column($lines, 'sub_total'));
 
@@ -135,6 +142,23 @@ class CheckoutService
 
             return $order;
         }, 3);
+    }
+
+    /**
+     * Early, subtotal independent check on the locked coupon row (exists, active, in date, not exhausted).
+     */
+    private function assertCouponStillUsable(string $code): void
+    {
+        $coupon = Coupon::query()->where('code', strtoupper($code))->lockForUpdate()->first();
+
+        if (! $coupon || ! $coupon->isValid()) {
+            throw new \RuntimeException(
+                'Mã giảm giá "'.$code.'" không còn hợp lệ: '.($coupon
+                    ? 'Mã giảm giá đã hết hạn hoặc không còn hiệu lực.'
+                    : 'Mã giảm giá không tồn tại.'),
+                self::ERR_COUPON_INVALID
+            );
+        }
     }
 
     /**

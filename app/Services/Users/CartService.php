@@ -199,6 +199,41 @@ class CartService
         return $variantId ? "{$product['id']}-{$variantId}" : (string) $product['id'];
     }
 
+    /**
+     * Cart lines re-priced from the DB (effective price), ignoring the price stored in the cart.
+     * Lines whose product is gone or unpublished are skipped. No row locks: use for previews
+     * (e.g. coupon apply); checkout re-prices again on locked rows.
+     *
+     * @return array<int, array{product_id:int, category_id:?int, price:float, quantity:int}>
+     */
+    public function getServerPricedItems(): array
+    {
+        $items = [];
+        foreach ($this->getCart() as $item) {
+            $variantId = isset($item['variants']['product_variant_id'])
+                ? (int) $item['variants']['product_variant_id']
+                : null;
+            $product = $this->productService->getProductById((int) ($item['product_id'] ?? 0), $variantId);
+            if (! $product) {
+                continue;
+            }
+
+            $variant = $this->productService->findSelectedVariant($product, $variantId);
+            if ($variantId && ! $variant) {
+                continue;
+            }
+
+            $items[] = [
+                'product_id' => $product->id,
+                'category_id' => $product->category_id,
+                'price' => $this->productService->getEffectivePrice($product, $variant),
+                'quantity' => max(0, (int) ($item['quantity'] ?? 0)),
+            ];
+        }
+
+        return $items;
+    }
+
     public function getTotalAmount(): float|int
     {
         $total = 0;

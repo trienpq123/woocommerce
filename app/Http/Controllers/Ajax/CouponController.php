@@ -19,42 +19,38 @@ class CouponController extends Controller
     {
         $request->validate(['code' => 'required|string']);
 
-        $subtotal  = (float) $request->input('subtotal', 0);
-        $userId    = auth()->id();
+        $userId = auth()->id();
 
-        // Lấy cart items để validate per-product/per-category coupon
-        $cartItems = collect($this->cartService->getCart())->map(fn($item) => [
-            'product_id'  => $item['product_id'],
-            'category_id' => $item['category_id'] ?? null,
-            'price'       => $item['price'],
-            'quantity'    => $item['quantity'],
-        ])->values()->toArray();
+        // Subtotal and items are priced on the server; the client-sent `subtotal` is ignored.
+        $cartItems = $this->cartService->getServerPricedItems();
+        $subtotal = (float) array_sum(array_map(fn ($item) => $item['price'] * $item['quantity'], $cartItems));
 
         $result = $this->couponService->validate($request->code, $subtotal, $userId, $cartItems);
 
-        if (!$result['valid']) {
+        if (! $result['valid']) {
             return response()->json(['success' => false, 'message' => $result['message']], 422);
         }
 
         session(['applied_coupon' => [
-            'code'     => $result['coupon']->code,
-            'id'       => $result['coupon']->id,
+            'code' => $result['coupon']->code,
+            'id' => $result['coupon']->id,
             'discount' => $result['discount'],
-            'type'     => $result['coupon']->type,
+            'type' => $result['type'],
         ]]);
 
         return response()->json([
-            'success'            => true,
-            'message'            => $result['message'],
-            'discount'           => $result['discount'],
-            'type'               => $result['type'],
-            'discount_formatted' => number_format($result['discount'], 0, ',', '.') . '₫',
+            'success' => true,
+            'message' => $result['message'],
+            'discount' => $result['discount'],
+            'type' => $result['type'],
+            'discount_formatted' => number_format($result['discount'], 0, ',', '.').'₫',
         ]);
     }
 
     public function remove(): JsonResponse
     {
         session()->forget('applied_coupon');
+
         return response()->json(['success' => true, 'message' => 'Đã xóa mã giảm giá.']);
     }
 }
