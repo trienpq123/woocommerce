@@ -113,4 +113,48 @@ class CouponDiscountTest extends MoneyTestCase
         $this->assertTrue($service->subtotalMinNotMet($coupon, 50000));
         $this->assertFalse($service->subtotalMinNotMet($coupon, 150000));
     }
+
+    public function test_apply_endpoint_prices_cart_from_db_not_client_subtotal(): void
+    {
+        config(['cache.default' => 'array', 'database.redis.default.host' => null]);
+        $user = User::factory()->create();
+        $product = $this->makeProduct(['price' => 100000]);
+        $coupon = $this->makeCoupon(['type' => CouponType::PERCENT->value, 'value' => 10, 'min_order_amount' => 500000]);
+
+        // Tampered cart price and client subtotal both claim enough to pass min_order_amount.
+        $this->actingAs($user)
+            ->withSession(['cart' => [(string) $product->id => $this->cartLine($product, 1, price: 900000)]])
+            ->postJson('/ajax/coupon/apply', ['code' => $coupon->code, 'subtotal' => 99999999])
+            ->assertStatus(422);
+    }
+
+    public function test_apply_endpoint_discount_uses_db_price(): void
+    {
+        config(['cache.default' => 'array', 'database.redis.default.host' => null]);
+        $user = User::factory()->create();
+        $product = $this->makeProduct(['price' => 100000]);
+        $coupon = $this->makeCoupon(['type' => CouponType::PERCENT->value, 'value' => 10]);
+
+        $this->actingAs($user)
+            ->withSession(['cart' => [(string) $product->id => $this->cartLine($product, 2, price: 1)]])
+            ->postJson('/ajax/coupon/apply', ['code' => $coupon->code, 'subtotal' => 1])
+            ->assertOk()
+            ->assertJson(['success' => true, 'discount' => 20000, 'type' => 'percent']);
+    }
+
+    public function test_apply_endpoint_free_ship_has_no_goods_discount(): void
+    {
+        config(['cache.default' => 'array', 'database.redis.default.host' => null]);
+        $user = User::factory()->create();
+        $product = $this->makeProduct(['price' => 100000]);
+        $coupon = $this->makeCoupon(['type' => CouponType::FREE_SHIP->value, 'value' => 0]);
+
+        $this->actingAs($user)
+            ->withSession(['cart' => [(string) $product->id => $this->cartLine($product, 1)]])
+            ->postJson('/ajax/coupon/apply', ['code' => $coupon->code])
+            ->assertOk()
+            ->assertJson(['success' => true, 'discount' => 0, 'type' => 'free_ship'])
+            ->assertSessionHas('applied_coupon.type', 'free_ship')
+            ->assertSessionHas('applied_coupon.discount', 0);
+    }
 }
