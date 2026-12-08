@@ -83,8 +83,13 @@ class OrdersService
                 throw ValidationException::withMessages($errors);
             }
 
+            // Either choice cancels an open order. The canceller writes both statuses itself, so they must not
+            // be saved beforehand or it would see a cancelled order and skip restoring stock and coupon.
+            $cancelling = $fromStatus === OrderStatus::PROCESS
+                && ($toStatus === OrderStatus::CANCEL || $toPayment === PaymentStatus::CANCELLED);
+
             $fields = Arr::only($data, self::EDITABLE_FIELDS);
-            if ($toPayment !== $fromPayment) {
+            if (! $cancelling && $toPayment !== $fromPayment) {
                 $fields['payment_status'] = $toPayment;
             }
             if ($toStatus !== $fromStatus && $toStatus !== OrderStatus::CANCEL) {
@@ -94,7 +99,7 @@ class OrdersService
             $order->fill($fields)->save();
 
             $reason = null;
-            if ($toStatus === OrderStatus::CANCEL && $fromStatus !== OrderStatus::CANCEL) {
+            if ($cancelling) {
                 $reason = $data['cancel_reason'] ?? 'Cancelled by admin';
                 $this->canceller->cancel($order, $reason);
                 $order->refresh();

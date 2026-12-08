@@ -2,6 +2,7 @@
 
 namespace App\Services\Users;
 
+use App\Contracts\CancelsOrders;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStockStatus;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Lock order (same as checkout to avoid deadlocks): order → coupons → products → variants.
  */
-class OrderCancellationService
+class OrderCancellationService implements CancelsOrders
 {
     public function __construct(protected ProductService $productService) {}
 

@@ -45,6 +45,7 @@ class AdminOrderUpdateTest extends TestCase
         ])->save();
 
         $this->admin = Admin::findOrFail($user->id);
+        $this->admin->assignRole('super-admin');
     }
 
     private function actingAsAdmin(): static
@@ -207,10 +208,12 @@ class AdminOrderUpdateTest extends TestCase
         {
             public array $calls = [];
 
-            public function cancel(Orders $order, string $reason): void
+            public function cancel(Orders $order, string $reason): bool
             {
                 $this->calls[] = [$order->id, $reason];
                 $order->forceFill(['status' => OrderStatus::CANCEL->value])->save();
+
+                return true;
             }
         };
         $this->app->instance(CancelsOrders::class, $spy);
@@ -284,5 +287,21 @@ class AdminOrderUpdateTest extends TestCase
         $this->actingAsAdmin()
             ->delete(route('admin.orders.destroy', 999999))
             ->assertNotFound();
+    }
+
+    public function test_cancelling_by_either_status_restores_stock(): void
+    {
+        foreach ([['status' => OrderStatus::CANCEL->value], ['payment_status' => PaymentStatus::CANCELLED->value]] as $payload) {
+            $product = Product::factory()->create(['stock_quantity' => 3]);
+            $order = $this->makeOrder();
+            $order->orderDetails()->delete();
+            $order->orderDetails()->create(['product_id' => $product->id, 'quantity' => 2, 'price' => 1000, 'sub_total' => 2000]);
+
+            $this->actingAsAdmin()->put(route('admin.orders.update', $order->id), $payload)->assertRedirect();
+
+            $this->assertSame(5, (int) $product->fresh()->stock_quantity);
+            $this->assertSame(OrderStatus::CANCEL, $order->fresh()->status);
+            $this->assertSame(PaymentStatus::CANCELLED, $order->fresh()->payment_status);
+        }
     }
 }

@@ -58,6 +58,7 @@ class ContentSecurityTest extends TestCase
         ])->save();
 
         $admin = Admin::findOrFail($user->id);
+        $admin->assignRole('super-admin');
         $this->actingAs($admin, 'admin')
             ->withSession(['google2fa' => ['authenticated' => (string) $admin->id]]);
 

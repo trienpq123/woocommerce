@@ -63,7 +63,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->singleton(OrdersRepositoryInterface::class, OrdersRepository::class);
         $this->app->singleton(AttributeRepositoryInterface::class, AttributeRepository::class);
         $this->app->singleton(CouponRepositoryInterface::class, CouponRepository::class);
-        $this->app->bind(\App\Contracts\CancelsOrders::class, \App\Services\Admin\StatusOnlyOrderCanceller::class); // TODO(T10): bind OrderCancellationService
+        $this->app->bind(\App\Contracts\CancelsOrders::class, \App\Services\Users\OrderCancellationService::class);
     }
 
     /**

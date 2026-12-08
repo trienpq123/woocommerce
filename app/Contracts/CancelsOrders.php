@@ -12,5 +12,6 @@ use App\Models\Orders;
  */
 interface CancelsOrders
 {
-    public function cancel(Orders $order, string $reason): void;
+    /** @return bool true when this call cancelled the order, false when nothing changed */
+    public function cancel(Orders $order, string $reason): bool;
 }
