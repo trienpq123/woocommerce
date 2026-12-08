@@ -42,16 +42,91 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      # Test chạy bằng SQLite in-memory (phpunit.xml), không cần MySQL.
+      # Test chạy bằng SQLite in-memory (phpunit.xml). Group `mysql` chạy ở job test-mysql.
       - name: Run tests
-        run: php artisan test
+        run: php artisan test --exclude-group=mysql
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: storage/logs/*.log
+          if-no-files-found: ignore
+
+  test-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, bcmath, ctype, curl, dom, fileinfo, gd, intl, json, pdo, pdo_mysql, pcntl, posix, tokenizer, xml, zip
+          coverage: none
+
+      - name: Get composer cache dir
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache composer
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Bắt lỗi migration chỉ xảy ra trên MySQL (unique/FK/kiểu cột).
+      - name: Migrate fresh on MySQL
+        run: php artisan migrate:fresh --force
+
+      # Test race thật: nhiều tiến trình PHP song song (proc_open) cần pdo_mysql, pcntl, posix.
+      - name: Run mysql group tests
+        run: php artisan test --group=mysql
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-mysql-logs
+          path: storage/logs/*.log
+          if-no-files-found: ignore
 
   lint:
     runs-on: ubuntu-latest
-    # TODO: bỏ continue-on-error khi code cũ đã được format bằng Pint.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -62,7 +137,18 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
 
-      - name: Pint
+      # Bắt buộc pass cho file PHP thay đổi so với main (chỉ chạy trên PR).
+      # Step này fail thì job lint fail. Toàn repo chạy ở step sau, cho phép fail (nợ format cũ).
+      - name: Pint (changed files)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin main
+          files=$(git diff --name-only --diff-filter=d origin/main...HEAD -- '*.php')
+          if [ -z "$files" ]; then echo "No PHP files changed"; exit 0; fi
+          echo "$files" | xargs vendor/bin/pint --test
+
+      - name: Pint (whole repo)
+        continue-on-error: true
         run: vendor/bin/pint --test
 
   assets:
