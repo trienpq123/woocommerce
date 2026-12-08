@@ -5,12 +5,12 @@ namespace App\Models;
 use App\Enums\CouponType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Coupon extends Model
 {
-    use SoftDeletes, HasFactory;
+    use HasFactory, SoftDeletes;
 
     /**
      * Flat shipping fee (VND). Shared by checkout and the free_ship coupon value.
@@ -58,14 +58,19 @@ class Coupon extends Model
 
     public function isValid(): bool
     {
-        if (! $this->is_active)
+        if (! $this->is_active) {
             return false;
-        if ($this->starts_at && now()->lt($this->starts_at))
+        }
+        if ($this->starts_at && now()->lt($this->starts_at)) {
             return false;
-        if ($this->expires_at && now()->gt($this->expires_at))
+        }
+        if ($this->expires_at && now()->gt($this->expires_at)) {
             return false;
-        if ($this->usage_limit && $this->used_count >= $this->usage_limit)
+        }
+        if ($this->usage_limit && $this->used_count >= $this->usage_limit) {
             return false;
+        }
+
         return true;
     }
 
@@ -74,8 +79,9 @@ class Coupon extends Model
      */
     public function isValidForUser(?int $userId): bool
     {
-        if (! $userId)
+        if (! $userId) {
             return false;
+        }
 
         // Giới hạn user cụ thể
         if (! empty($this->user_ids) && ! in_array($userId, $this->user_ids)) {
@@ -189,6 +195,7 @@ class Coupon extends Model
         if (! empty($this->category_ids)) {
             return count($this->category_ids).' danh mục';
         }
+
         return 'Tất cả sản phẩm';
     }
 }

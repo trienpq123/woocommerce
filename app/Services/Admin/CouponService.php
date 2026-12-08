@@ -8,9 +8,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class CouponService
 {
-    public function __construct(protected CouponRepositoryInterface $couponRepository)
-    {
-    }
+    public function __construct(protected CouponRepositoryInterface $couponRepository) {}
 
     public function getAll(int $perPage = 15): LengthAwarePaginator
     {
@@ -20,12 +18,14 @@ class CouponService
     public function create(array $data): Coupon
     {
         $data = $this->prepareData($data);
+
         return $this->couponRepository->create($data);
     }
 
     public function update(int $id, array $data): Coupon
     {
         $data = $this->prepareData($data);
+
         return $this->couponRepository->update($id, $data);
     }
 
