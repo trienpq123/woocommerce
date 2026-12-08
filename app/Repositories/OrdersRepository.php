@@ -39,7 +39,15 @@ class OrdersRepository extends BaseRepository implements OrdersRepositoryInterfa
 
     public function getById(int $id): Orders
     {
-        return $this->model->find($id)->load('orderDetails', 'orderDetails.product');
+        return $this->model->findOrFail($id)->load('orderDetails', 'orderDetails.product');
+    }
+
+    /**
+     * Fetch an order with a row lock; must be called inside a DB transaction.
+     */
+    public function findForUpdate(int $id): Orders
+    {
+        return $this->model->newQuery()->whereKey($id)->lockForUpdate()->firstOrFail();
     }
 
     public function update(int $id, array $data): Orders
@@ -53,6 +61,6 @@ class OrdersRepository extends BaseRepository implements OrdersRepositoryInterfa
 
     public function delete(int $id): bool
     {
-        return $this->model->delete($id);
+        return (bool) $this->model->findOrFail($id)->delete();
     }
 }

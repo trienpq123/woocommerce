@@ -14,7 +14,9 @@ interface OrdersRepositoryInterface extends BaseRepositoryInterface
 
     public function getById(int $id): Orders;
 
+    public function findForUpdate(int $id): Orders;
+
     public function update(int $id, array $data): Orders;
 
-    public function delete(int $id);
+    public function delete(int $id): bool;
 }
