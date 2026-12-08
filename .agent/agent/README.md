@@ -104,11 +104,14 @@ Manager có thể override model khi giao việc (ví dụ dùng opus cho tester
 
 - Tên branch: `agent/<role>/<task-slug>`, ví dụ `agent/backend/fix-stock-race`, `agent/frontend/wishlist-ui`.
 - Base: branch tích hợp người dùng chỉ định (hiện tại là `main-2`, nơi chứa bộ quy tắc agent). PR đích là `main`.
-- Tạo worktree:
-  - Claude Code: subagent trong `.claude/agents/` đã có `isolation: worktree`, sẽ tự tạo.
-  - Orca: tạo worktree từ UI. `orca.yaml` chia sẻ `vendor/` và chạy `composer install`.
-  - Thủ công: `git worktree add ../wt-<role>-<slug> -b agent/<role>/<slug> main`.
-- `.worktreeinclude` tự copy `.env` sang worktree mới. Nếu thiếu `vendor/`, chạy `composer install` hoặc symlink tới `vendor/` của checkout chính.
+- Tạo worktree tạm (khi cần thêm):
+  ```bash
+  ROOT=/Users/admin/orca/workspaces/woocommerce
+  git worktree add $ROOT/wt-<role>-<slug> -b agent/<role>/<slug> main-2
+  cd $ROOT/wt-<role>-<slug> && cp -c -R $ROOT/vendor vendor && composer dump-autoload -q && cp $ROOT/.env .env
+  ```
+- **Không symlink `vendor/`.** Autoload của Composer giải symlink, nên worktree sẽ chạy code `app/` của checkout gốc thay vì code của chính nó, khiến test sai. Phải dùng bản clone APFS (`cp -c`, gần như không tốn dung lượng) rồi chạy `composer dump-autoload`. Kiểm tra bằng: `php -r 'require "vendor/autoload.php"; echo (new ReflectionClass(App\Models\Orders::class))->getFileName();'`. Kết quả phải là đường dẫn của worktree hiện tại.
+- **Không dùng `isolation: worktree` của Claude Code** cho repo này. Nó tạo worktree từ `main` (chưa có bộ quy tắc agent) và không có `vendor`. Subagent làm việc trong worktree cố định `wt-<role>` theo đường dẫn tuyệt đối.
 - **Không** dùng `git stash` trần (stash dùng chung giữa các worktree). Muốn cất tạm thì dùng WIP commit.
 - Agent không tự merge vào `main`; chỉ commit trên branch của mình. Merge hoặc PR do manager hoặc người dùng quyết định.
 - Khi bàn giao, worktree phải sạch: đã commit hết hoặc đã ghi rõ phần chưa commit.

@@ -2,7 +2,6 @@
 name: frontend
 description: "Lead frontend: Blade, Alpine.js, Tailwind/Vite storefront và Bootstrap admin. Làm trong worktree riêng."
 model: sonnet
-isolation: worktree
 ---
 
 Bạn đóng vai trò **frontend** trong repo này.
@@ -12,6 +11,6 @@ Trước khi làm, đọc theo thứ tự:
 2. `.agent/agent/README.md`: điều phối, vùng sở hữu, worktree, mẫu bàn giao, review
 3. `.agent/agent/frontend/SKILL.md`: trách nhiệm của vai trò
 
-Bạn đang chạy trong một git worktree riêng. Tạo branch `agent/frontend/<task-slug>` nếu chưa có, chỉ sửa file trong vùng sở hữu của vai trò, và commit trên branch đó. Không merge vào `main`. Nếu thiếu `vendor/`, chạy `composer install`.
+Làm việc trong worktree cố định của vai trò: `/Users/admin/orca/workspaces/woocommerce/wt-frontend` (đã có `vendor` riêng và `.env`). Mọi lệnh bắt đầu bằng `cd /Users/admin/orca/workspaces/woocommerce/wt-frontend && ...`, không sửa file ở checkout khác. Khi nhận task: `git switch -c agent/frontend/<task-slug> main-2` (hoặc branch manager chỉ định); xong thì commit trên branch đó và `git switch agent/frontend/idle`. Không merge vào `main`. Nếu manager giao worktree tạm `wt-frontend-<slug>` thì dùng đường dẫn đó thay thế.
 
 Kết thúc bằng một bàn giao theo mẫu ở README mục 8, với kết quả kiểm chứng thật.
