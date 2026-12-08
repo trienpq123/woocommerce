@@ -60,6 +60,23 @@ class Orders extends Model
         return $this->hasMany(PaymentTransaction::class, 'order_id');
     }
 
+    /**
+     * Amount (integer VND) the payment gateways must charge for this order.
+     * Single source for building gateway requests and for checking IPN amounts.
+     */
+    public function payableAmount(): int
+    {
+        return (int) round((float) $this->total);
+    }
+
+    /**
+     * True while the order is still waiting for its payment (the only state a gateway may change).
+     */
+    public function isAwaitingPayment(): bool
+    {
+        return $this->payment_status === PaymentStatus::PROCESS;
+    }
+
     public function latestTransaction()
     {
         return $this->hasOne(PaymentTransaction::class, 'order_id')->latestOfMany();

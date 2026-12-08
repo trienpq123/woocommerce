@@ -62,10 +62,13 @@
             class="w-full flex items-center p-3 rounded-lg transition-colors">
             <i class="fas fa-key text-xl mr-3"></i> Đổi mật khẩu
           </button>
-          <a href="{{ route('logout') }}"
-            class="w-full flex items-center p-3 rounded-lg text-gray-700 hover:text-red-600 hover:bg-red-50 transition-colors">
-            <i class="fas fa-sign-out-alt text-xl mr-3"></i> Đăng xuất
-          </a>
+          <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit"
+              class="w-full flex items-center p-3 rounded-lg text-gray-700 hover:text-red-600 hover:bg-red-50 transition-colors">
+              <i class="fas fa-sign-out-alt text-xl mr-3"></i> Đăng xuất
+            </button>
+          </form>
         </nav>
       </aside>
 

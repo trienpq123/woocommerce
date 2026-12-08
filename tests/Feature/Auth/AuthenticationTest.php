@@ -94,7 +94,7 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create(['role' => RoleStatus::CUSTOMER->value]);
 
-        $response = $this->actingAs($user)->get(route('logout'));
+        $response = $this->actingAs($user)->post(route('logout'));
 
         $this->assertGuest();
         $response->assertRedirect(route('index'));
