@@ -18,4 +18,9 @@ class CouponUsage extends Model
     {
         return $this->belongsTo(Orders::class);
     }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }
