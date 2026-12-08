@@ -122,8 +122,7 @@
 
             $('.roles-select2').on('change', function(){
                 var role_id = $(this).val();
-                var url = "{{ route('admin.ajax.role_permissions', ':role_id') }}";
-                url = url.replace(':role_id', role_id);
+                var url = "{{ route('admin.ajax.role_permissions') }}";
                 console.log(url)
                 $.ajax({
                     url: url,
