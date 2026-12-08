@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Models\AttributeValue;
 use App\Enums\ProductStatus;
 use App\Enums\ProductTypes;
+use App\Models\AttributeValue;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;

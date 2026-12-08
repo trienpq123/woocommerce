@@ -17,17 +17,20 @@ use Illuminate\Support\Facades\Log;
 class CellphoneSParser
 {
     private const BASE_URL = 'https://cellphones.com.vn';
-    private const TIMEOUT  = 10;
+
+    private const TIMEOUT = 10;
+
     private const CONNECT_TIMEOUT = 5;
+
     private const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
     /** Domains (and their subdomains) the crawler may fetch. */
     public const ALLOWED_DOMAINS = ['cellphones.com.vn'];
 
     private const HEADERS = [
-        'User-Agent'      => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept-Language' => 'vi-VN,vi;q=0.9,en-US;q=0.8',
-        'Accept'          => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     ];
 
     public function __construct(private OutboundUrlGuard $guard) {}
@@ -35,8 +38,8 @@ class CellphoneSParser
     /**
      * Crawl specs từ URL sản phẩm CellphoneS.
      *
-     * @param  string $url  Full URL hoặc slug (vd: "iphone-15-pro-max.html")
-     * @return array        ['spec_key' => 'spec_value', ...]
+     * @param  string  $url  Full URL hoặc slug (vd: "iphone-15-pro-max.html")
+     * @return array ['spec_key' => 'spec_value', ...]
      *
      * @throws UnsafeUrlException khi URL không thuộc allowlist hoặc trỏ tới IP nội bộ (SSRF)
      */
@@ -60,18 +63,21 @@ class CellphoneSParser
 
             if (! $response->successful()) {
                 Log::warning("CellphoneSParser: HTTP {$response->status()} for {$url}");
+
                 return [];
             }
 
             $body = $response->body();
             if (strlen($body) > self::MAX_BODY_BYTES) {
                 Log::warning("CellphoneSParser: response too large for {$url}");
+
                 return [];
             }
 
             return $this->extractSpecs($body);
         } catch (\Throwable $e) {
             Log::error("CellphoneSParser error: {$e->getMessage()} — URL: {$url}");
+
             return [];
         }
     }
@@ -101,8 +107,8 @@ class CellphoneSParser
     private function parseWithDomCrawler(string $html): array
     {
         $crawler = new \Symfony\Component\DomCrawler\Crawler($html);
-        $specs   = [];
-        $fields  = FieldManager::all();
+        $specs = [];
+        $fields = FieldManager::all();
 
         // CellphoneS dùng nhiều selector khác nhau theo version
         $tableSelectors = [
@@ -121,7 +127,8 @@ class CellphoneSParser
                     $rows = $found;
                     break;
                 }
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         }
 
         if (! $rows || $rows->count() === 0) {
@@ -147,6 +154,7 @@ class CellphoneSParser
             // Exact match
             if (isset($rawMap[$label])) {
                 $specs[$key] = $rawMap[$label];
+
                 continue;
             }
             // Partial match (case-insensitive)
@@ -165,7 +173,7 @@ class CellphoneSParser
 
     private function parseWithRegex(string $html): array
     {
-        $specs  = [];
+        $specs = [];
         $fields = FieldManager::all();
 
         // Extract all <tr> blocks
@@ -190,6 +198,7 @@ class CellphoneSParser
             $label = $config['label'];
             if (isset($rawMap[$label])) {
                 $specs[$key] = $rawMap[$label];
+
                 continue;
             }
             foreach ($rawMap as $rawLabel => $rawValue) {
@@ -213,6 +222,6 @@ class CellphoneSParser
             return $url;
         }
 
-        return rtrim(self::BASE_URL, '/') . '/' . ltrim($url, '/');
+        return rtrim(self::BASE_URL, '/').'/'.ltrim($url, '/');
     }
 }

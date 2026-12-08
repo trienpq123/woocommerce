@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(DashboardService::class);
         $this->app->bind(InvoiceService::class, function () {
-            return new InvoiceService();
+            return new InvoiceService;
         });
     }
 

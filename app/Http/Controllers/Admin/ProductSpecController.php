@@ -17,11 +17,12 @@ class ProductSpecController extends Controller
     public function store(Request $request, string $uuid)
     {
         $product = Product::where('uuid', $uuid)->firstOrFail();
-        $specs   = $request->input('specs', []);
+        $specs = $request->input('specs', []);
 
         $this->importer->saveFromForm($product, $specs);
 
         toastr()->success('Đã lưu thông số kỹ thuật');
+
         return back();
     }
 
@@ -54,9 +55,9 @@ class ProductSpecController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Đã crawl ' . count($records) . ' thông số kỹ thuật',
-            'specs'   => $product->specs->mapWithKeys(fn ($s) => [$s->spec_key => $s->spec_value]),
-            'fields'  => $fields,
+            'message' => 'Đã crawl '.count($records).' thông số kỹ thuật',
+            'specs' => $product->specs->mapWithKeys(fn ($s) => [$s->spec_key => $s->spec_value]),
+            'fields' => $fields,
         ]);
     }
 }

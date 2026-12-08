@@ -16,6 +16,7 @@ class CouponServiceTest extends TestCase
     use RefreshDatabase;
 
     private CouponService $service;
+
     private CouponRepositoryInterface $couponRepo;
 
     protected function setUp(): void
@@ -132,5 +133,4 @@ class CouponServiceTest extends TestCase
         // @see T03: CouponService.php:70 đang đọc cột không tồn tại `subtotal_min` nên trả về null/false.
         $this->assertTrue($result);
     }
-
 }

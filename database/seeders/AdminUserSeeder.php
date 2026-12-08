@@ -15,13 +15,13 @@ class AdminUserSeeder extends Seeder
         if (! $admin) {
             Admin::create([
                 'first_name' => 'Admin',
-                'last_name'  => 'System',
-                'email'      => 'admin@example.com',
-                'password'   => bcrypt('password'),
-                'role'       => 'admin',
-                'status'     => 1,
-                'slug'       => 'admin-system',
-                'uuid'       => Str::uuid(),
+                'last_name' => 'System',
+                'email' => 'admin@example.com',
+                'password' => bcrypt('password'),
+                'role' => 'admin',
+                'status' => 1,
+                'slug' => 'admin-system',
+                'uuid' => Str::uuid(),
             ]);
         }
 
@@ -29,15 +29,15 @@ class AdminUserSeeder extends Seeder
         $user = \App\Models\User::where('email', 'test@example.com')->first();
         if (! $user) {
             \App\Models\User::create([
-                'first_name'        => 'Test',
-                'last_name'         => 'User',
-                'email'             => 'test@example.com',
-                'phone'             => '0912345678',
-                'password'          => bcrypt('password'),
-                'role'              => 'customer',
-                'status'            => 1,
-                'slug'              => 'test-user',
-                'uuid'              => Str::uuid(),
+                'first_name' => 'Test',
+                'last_name' => 'User',
+                'email' => 'test@example.com',
+                'phone' => '0912345678',
+                'password' => bcrypt('password'),
+                'role' => 'customer',
+                'status' => 1,
+                'slug' => 'test-user',
+                'uuid' => Str::uuid(),
                 'email_verified_at' => now(),
             ]);
         }

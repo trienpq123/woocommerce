@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\RoleStatus;
-use App\Models\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserRequest;
+use App\Models\Admin;
 use App\Services\Admin\UserService;
 use Illuminate\Http\Request;
 

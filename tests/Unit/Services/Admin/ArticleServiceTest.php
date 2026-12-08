@@ -38,7 +38,9 @@ class ArticleServiceTest extends TestCase
     use RefreshDatabase;
 
     private ArticleRepositoryInterface $articleRepo;
+
     private TagRepositoryInterface $tagRepo;
+
     private ArticleService $service;
 
     protected function setUp(): void
@@ -62,7 +64,7 @@ class ArticleServiceTest extends TestCase
      * ArticleService::getAll() chỉ forward sang repository.
      * Test verify: params được truyền đúng, kết quả được trả về đúng.
      */
-    public function test_getAll_delegates_to_repository_with_correct_params(): void
+    public function test_get_all_delegates_to_repository_with_correct_params(): void
     {
         // Arrange
         $filters = ['status' => 'published', 'search' => 'laravel'];
@@ -89,7 +91,7 @@ class ArticleServiceTest extends TestCase
     /**
      * TEST 2: getAll() với default params
      */
-    public function test_getAll_uses_default_params_when_not_provided(): void
+    public function test_get_all_uses_default_params_when_not_provided(): void
     {
         // Arrange
         $this->articleRepo
@@ -109,7 +111,7 @@ class ArticleServiceTest extends TestCase
     /**
      * TEST 3: findBySlug() trả về Article khi tìm thấy
      */
-    public function test_findBySlug_returns_article_when_found(): void
+    public function test_find_by_slug_returns_article_when_found(): void
     {
         // Arrange
         $article = new Article(['title' => 'Test Article', 'slug' => 'test-article']);
@@ -131,7 +133,7 @@ class ArticleServiceTest extends TestCase
     /**
      * TEST 4: findBySlug() trả về null khi không tìm thấy
      */
-    public function test_findBySlug_returns_null_when_not_found(): void
+    public function test_find_by_slug_returns_null_when_not_found(): void
     {
         // Arrange
         $this->articleRepo
@@ -156,7 +158,7 @@ class ArticleServiceTest extends TestCase
      * Service tự lấy auth()->user()->id và gán vào data
      * → Test verify behavior này
      */
-    public function test_createArticle_sets_author_id_from_authenticated_user(): void
+    public function test_create_article_sets_author_id_from_authenticated_user(): void
     {
         // Arrange: Fake authenticated user
         $user = \App\Models\User::factory()->create(['id' => 42]);
@@ -193,7 +195,7 @@ class ArticleServiceTest extends TestCase
      *
      * Dùng Storage::fake() để không tạo file thật
      */
-    public function test_createArticle_stores_image_when_provided(): void
+    public function test_create_article_stores_image_when_provided(): void
     {
         // Arrange
         Storage::fake('public');
@@ -212,6 +214,7 @@ class ArticleServiceTest extends TestCase
             ->method('create')
             ->with($this->callback(function (array $data) use (&$capturedData) {
                 $capturedData = $data;
+
                 // image phải là string path, không phải UploadedFile object
                 return is_string($data['image']) && str_starts_with($data['image'], 'article/');
             }))
@@ -233,7 +236,7 @@ class ArticleServiceTest extends TestCase
      *
      * Khi data không có 'image' → không gọi store(), không thay đổi data
      */
-    public function test_createArticle_skips_image_upload_when_not_provided(): void
+    public function test_create_article_skips_image_upload_when_not_provided(): void
     {
         // Arrange
         $user = \App\Models\User::factory()->create();
@@ -265,7 +268,7 @@ class ArticleServiceTest extends TestCase
      * - Service phải tạo/tìm từng tag qua TagRepository
      * - Sync tags với article
      */
-    public function test_createArticle_syncs_tags_when_provided(): void
+    public function test_create_article_syncs_tags_when_provided(): void
     {
         // Arrange
         $user = \App\Models\User::factory()->create();
@@ -310,7 +313,7 @@ class ArticleServiceTest extends TestCase
     /**
      * TEST 9: createArticle() không sync tags khi tags rỗng
      */
-    public function test_createArticle_skips_tag_sync_when_tags_empty(): void
+    public function test_create_article_skips_tag_sync_when_tags_empty(): void
     {
         // Arrange
         $user = \App\Models\User::factory()->create();
@@ -341,7 +344,7 @@ class ArticleServiceTest extends TestCase
      *
      * Service gọi findBySlug() trước → nếu null → return sớm
      */
-    public function test_updateArticle_returns_null_when_article_not_found(): void
+    public function test_update_article_returns_null_when_article_not_found(): void
     {
         // Arrange
         $this->articleRepo
@@ -368,7 +371,7 @@ class ArticleServiceTest extends TestCase
      * - Store ảnh mới
      * - Lưu path mới vào data
      */
-    public function test_updateArticle_replaces_old_image_with_new_one(): void
+    public function test_update_article_replaces_old_image_with_new_one(): void
     {
         // Arrange
         Storage::fake('public');
@@ -393,6 +396,7 @@ class ArticleServiceTest extends TestCase
             ->method('update')
             ->with($this->callback(function (array $data) use (&$capturedData) {
                 $capturedData = $data;
+
                 // image phải là string path mới
                 return is_string($data['image']) && str_starts_with($data['image'], 'article/');
             }))
@@ -414,7 +418,7 @@ class ArticleServiceTest extends TestCase
     /**
      * TEST 12: updateArticle() không thay đổi image khi không có image mới
      */
-    public function test_updateArticle_keeps_existing_image_when_no_new_image(): void
+    public function test_update_article_keeps_existing_image_when_no_new_image(): void
     {
         // Arrange
         $existingArticle = $this->getMockBuilder(Article::class)
@@ -449,7 +453,7 @@ class ArticleServiceTest extends TestCase
     /**
      * TEST 13: updateArticle() sync tags khi có tags mới
      */
-    public function test_updateArticle_syncs_new_tags(): void
+    public function test_update_article_syncs_new_tags(): void
     {
         // Arrange
         $tag1 = (new Tags(['name' => 'vue']))->forceFill(['id' => 10]);
@@ -495,7 +499,7 @@ class ArticleServiceTest extends TestCase
      *
      * Method đã được đổi tên từ deleteRole thành deleteArticle cho đúng domain.
      */
-    public function test_deleteArticle_delegates_to_repository(): void
+    public function test_delete_article_delegates_to_repository(): void
     {
         // Arrange
         $this->articleRepo
@@ -518,7 +522,7 @@ class ArticleServiceTest extends TestCase
     /**
      * TEST 15: getLatestArticles() trả về collection với default limit
      */
-    public function test_getLatestArticles_returns_collection_with_default_limit(): void
+    public function test_get_latest_articles_returns_collection_with_default_limit(): void
     {
         // Arrange
         $articles = new Collection([
@@ -543,14 +547,14 @@ class ArticleServiceTest extends TestCase
     /**
      * TEST 16: getLatestArticles() truyền custom limit
      */
-    public function test_getLatestArticles_passes_custom_limit_to_repository(): void
+    public function test_get_latest_articles_passes_custom_limit_to_repository(): void
     {
         // Arrange
         $this->articleRepo
             ->expects($this->once())
             ->method('getLastestArticles')
             ->with(5) // Custom limit
-            ->willReturn(new Collection());
+            ->willReturn(new Collection);
 
         // Act
         $this->service->getLatestArticles(5);
@@ -569,7 +573,7 @@ class ArticleServiceTest extends TestCase
      * FIX: Thêm PermissionRepositoryInterface vào constructor
      * hoặc xóa method này khỏi ArticleService (không thuộc domain)
      */
-    public function test_getAllPermissions_throws_error_because_permissionRepo_not_injected(): void
+    public function test_get_all_permissions_throws_error_because_permission_repo_not_injected(): void
     {
         // Assert: Expect error vì $this->permissionRepo không tồn tại
         $this->expectException(\Error::class);
@@ -583,7 +587,7 @@ class ArticleServiceTest extends TestCase
      *
      * Tương tự getAllPermissions() — cùng vấn đề
      */
-    public function test_getPermissionByRole_throws_error_because_permissionRepo_not_injected(): void
+    public function test_get_permission_by_role_throws_error_because_permission_repo_not_injected(): void
     {
         $this->expectException(\Error::class);
 
