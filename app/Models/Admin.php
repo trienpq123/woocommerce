@@ -2,17 +2,15 @@
 
 namespace App\Models;
 
-// use App\Scopes\AdminScope;
 use App\Models\Traits\TwoFactorAuthenticatable;
-use Illuminate\Database\Eloquent\Casts\Attribute;
-use Hash;
+use App\Scopes\AdminScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Spatie\Permission\Models\Role;
 
 class Admin extends Authenticatable
 {
-    use HasFactory, TwoFactorAuthenticatable;
+    use AdminScope, HasFactory, TwoFactorAuthenticatable;
 
     protected $table = 'users';
 
@@ -39,24 +37,16 @@ class Admin extends Authenticatable
         'password',
         'remember_token',
         'session_token',
+        'google2fa_secret',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'failed_attempts',
+        'last_login_ip',
     ];
 
     public function getNameAttribute()
     {
         return "{$this->first_name} {$this->last_name}";
-    }
-
-    public function scopeAdmin($scope)
-    {
-        $scope->where('role', 'admin');
-    }
-
-    public function passwordAttribute(): Attribute
-    {
-        return Attribute::make([
-            'get' => fn ($value) => $value,
-            'set' => fn ($value) => Hash::make($value),
-        ]);
     }
 
     public function roles()

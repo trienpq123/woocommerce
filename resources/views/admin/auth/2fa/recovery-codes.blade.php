@@ -1,4 +1,4 @@
-@extends('admin.layouts.app')
+@extends('admin.layouts.dashboard')
 
 @section('title', __('admin.2fa.recovery_codes_title'))
 
