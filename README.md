@@ -233,6 +233,24 @@ php artisan test --filter=CheckoutServiceTest
 
 Test chạy với SQLite in-memory (`phpunit.xml`), queue `sync`, mail `array`.
 
+### CI (`.github/workflows/ci.yml`)
+
+| Job | Nội dung |
+|---|---|
+| `test` | `php artisan test --exclude-group=mysql` (SQLite); upload `storage/logs` khi fail |
+| `test-mysql` | Service MySQL 8.0, `migrate:fresh --force`, rồi `php artisan test --group=mysql` (cần `pdo_mysql`, `pcntl`, `posix`) |
+| `lint` | Pint bắt buộc pass cho file PHP đổi so với `main` (chỉ PR); Pint toàn repo cho phép fail |
+| `assets` | `npm ci` + `npm run build` |
+
+Chạy group mysql cục bộ (MySQL 8 đang chạy, database `testing` đã tạo):
+
+```bash
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=testing \
+DB_USERNAME=root DB_PASSWORD=root php artisan migrate:fresh --force
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=testing \
+DB_USERNAME=root DB_PASSWORD=root php artisan test --group=mysql
+```
+
 ---
 
 ## Làm việc với AI agent
