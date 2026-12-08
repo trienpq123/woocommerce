@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateOrderRequest;
 use App\Http\Requests\OrderRequest;
 use App\Services\Admin\OrdersService;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class OrdersController extends Controller
 {
@@ -98,15 +101,18 @@ class OrdersController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(OrderRequest $request, int $id)
+    public function update(UpdateOrderRequest $request, int $id)
     {
-        $data = $request->all();
+        $data = $request->validated();
         try {
-            $this->orderSerivce->update($id, $data);
+            $this->orderSerivce->update($id, $data, $request->user('admin'));
             toastr()->success(__('admin.order.updated_successfully'));
 
             return redirect()->route('admin.orders.index');
+        } catch (ValidationException|ModelNotFoundException $e) {
+            throw $e;
         } catch (Exception $e) {
+            report($e);
             toastr()->error($e->getMessage());
 
             return redirect()->back();
@@ -116,13 +122,15 @@ class OrdersController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(int $id)
     {
         try {
             $this->orderSerivce->delete($id);
             toastr()->success(__('admin.order.deleted_successfully'));
 
             return redirect()->route('admin.orders.index');
+        } catch (ModelNotFoundException $e) {
+            throw $e;
         } catch (Exception $e) {
             toastr()->error($e->getMessage());
 
