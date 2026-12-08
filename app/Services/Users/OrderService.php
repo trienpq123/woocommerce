@@ -30,10 +30,13 @@ class OrderService
             ->get();
     }
 
-    public function getOrderForUserOrFail(int $orderId): Orders
+    /**
+     * Order owned by $userId, or ModelNotFoundException (404) for any other order.
+     */
+    public function getOrderForUserOrFail(int $orderId, int $userId): Orders
     {
         return $this->orderRepository
-            ->getOrderIdWithUserId($orderId)
+            ->getOrderIdWithUserId($orderId, $userId)
             ->load('orderDetails.product', 'orderDetails.productVariant.attributeValues.attribute');
     }
 }
