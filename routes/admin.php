@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\BannersController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
@@ -16,34 +17,27 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TopicController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\ArticleController;
-use App\Http\Controllers\RoleController;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin')->name('admin.')->group(function (Router $router) {
-    // Redirect routes without locale to default locale
+Route::prefix('admin')->name('admin.')->middleware('security-headers')->group(function (Router $router) {
     $router->get('/', function () {
-        return redirect()->route('admin.login', ['locale' => config('app.locale')]);
-    });
-
-    // Redirect /admin/login to /admin/{locale}/login
-    $router->get('/login', function () {
-        return redirect()->route('admin.login', ['locale' => config('app.locale')]);
+        return redirect()->route('admin.login');
     });
 
     $router->middleware('guest:admin')->group(function (Router $router) {
         $router->get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-        $router->post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1')->name('login');
+        $router->post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
         // forgotPassword
         Route::resource('/password/forgot', PasswordResetController::class);
     });
 
     $router->middleware(['auth:admin', 'request-id', '2fa'])->group(function (Router $router) {
-        Route::resource('profile', ProfileController::class);
+        Route::resource('profile', ProfileController::class)->only(['index', 'update']);
         Route::resource('user', UserController::class);
         Route::resource('role', RoleController::class);
         Route::resource('permission', PermissionController::class);
@@ -60,13 +54,11 @@ Route::prefix('admin')->name('admin.')->group(function (Router $router) {
         Route::resource('promotion', PromotionController::class);
         Route::resource('review', ReviewController::class)->only(['index', 'show', 'update', 'destroy']);
 
-        Route::get('setting', [SettingController::class, 'index'])->name('setting.index');
-        Route::put('setting', [SettingController::class, 'update'])->name('setting.update');
         $router->get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         $router->get('/logout', [LoginController::class, 'logout'])->name('logout');
         $router->put('/profile/{uuid}/change-password', [ProfileController::class, 'changePassword'])->name('profile.change-password');
-
-        Route::resource('setting', SettingController::class)->except(['show', 'destroy', 'create', 'edit']);
+        Route::get('setting', [SettingController::class, 'index'])->name('setting.index');
+        Route::put('setting', [SettingController::class, 'update'])->name('setting.update');
 
         // Notifications
         Route::prefix('notifications')->name('notifications.')->group(function () {
@@ -99,4 +91,4 @@ Route::prefix('admin')->name('admin.')->group(function (Router $router) {
     });
 
     include __DIR__.'/2fa.php';
-})->middleware('security-headers');
+});

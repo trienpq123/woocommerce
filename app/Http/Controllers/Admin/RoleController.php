@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\RoleRequest;
 use App\Services\Admin\RoleService;
 use Illuminate\Http\Request;
@@ -74,7 +75,7 @@ class RoleController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $locacle, int $role)
+    public function edit(int $role)
     {
         $role = $this->roleService->getRoleById($role);
         $permissions = $this->roleService->getAllPermissions();
@@ -85,7 +86,7 @@ class RoleController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(RoleRequest $request, string $locale, int $id)
+    public function update(RoleRequest $request, int $id)
     {
         $role = $this->roleService->updateRole($id, $request->all());
         if ($role) {

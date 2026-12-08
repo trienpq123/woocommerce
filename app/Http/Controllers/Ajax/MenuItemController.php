@@ -81,7 +81,7 @@ class MenuItemController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $locale, int $id)
+    public function destroy(int $id)
     {
         $menuItem = $this->menuService->deleteItem($id);
 

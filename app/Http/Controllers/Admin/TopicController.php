@@ -86,7 +86,7 @@ class TopicController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $locale, string $slug)
+    public function edit(string $slug)
     {
         breadcrumb_add(__('admin.topic.edit'));
         $topic = $this->topicService->getBySlug($slug);
@@ -99,7 +99,7 @@ class TopicController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(TopicRequest $request, string $locale, string $slug): RedirectResponse
+    public function update(TopicRequest $request, string $slug): RedirectResponse
     {
         $data = $request->validated();
 
@@ -121,7 +121,7 @@ class TopicController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $locale, string $id): JsonResponse
+    public function destroy(string $id): JsonResponse
     {
         try {
             $this->topicService->delete((int) $id);

@@ -70,7 +70,7 @@ class PermissionController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $locale, int $id)
+    public function edit(int $id)
     {
         breadcrumb_add(__('admin.permission.index.title'), route('admin.permission.index'));
         breadcrumb_add(__('admin.permission.edit.title'), route('admin.permission.create'));
@@ -78,16 +78,18 @@ class PermissionController extends Controller
         $roles = $this->permissionService->getRoles();
         $permission = $this->permissionService->getById($id);
 
-        // dd(vars: $roles);
         return view('admin.pages.permission.edit', compact('permission', 'roles'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $locale, int $id)
+    public function update(Request $request, int $id): RedirectResponse
     {
-        dd($id);
+        // Permission update is not implemented yet; fail loudly instead of dumping.
+        toastr()->error(__('Updating permissions is not supported yet.'));
+
+        return redirect()->route('admin.permission.index');
     }
 
     /**

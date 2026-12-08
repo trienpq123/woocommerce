@@ -22,7 +22,7 @@ class VerifyEmail extends Notification
     protected function verifycationUrl(object $notifiable): string
     {
         return URL::temporarySignedRoute(
-            'verify.email',
+            'verification.verify',
             now()->addMinutes(60),
             [
                 'id' => $notifiable->getKey(),

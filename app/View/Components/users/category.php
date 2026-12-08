@@ -23,8 +23,6 @@ class category extends Component
      */
     public function render(): View|Closure|string
     {
-        dd($this->category);
-
         return view('components.users.category-item', [
             'category' => $this->category,
         ]);
