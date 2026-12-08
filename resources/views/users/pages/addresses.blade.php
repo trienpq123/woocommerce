@@ -125,7 +125,7 @@ pSel.addEventListener('change', function() {
     wSel.innerHTML = '<option value="">Chọn...</option>';
     dSel.disabled = true; wSel.disabled = true;
     if (!this.value) return;
-    fetch(`{{ url('admin/ajax/districts') }}/${this.value}`).then(r => r.json()).then(data => {
+    fetch(`{{ url('ajax/districts') }}/${this.value}`).then(r => r.json()).then(data => {
         data.forEach(d => dSel.add(new Option(d.name, d.code)));
         dSel.disabled = false;
     });
@@ -136,7 +136,7 @@ dSel.addEventListener('change', function() {
     wSel.innerHTML = '<option value="">Chọn...</option>';
     wSel.disabled = true;
     if (!this.value) return;
-    fetch(`{{ url('admin/ajax/wards') }}/${this.value}`).then(r => r.json()).then(data => {
+    fetch(`{{ url('ajax/wards') }}/${this.value}`).then(r => r.json()).then(data => {
         data.forEach(w => wSel.add(new Option(w.name, w.code)));
         wSel.disabled = false;
     });
