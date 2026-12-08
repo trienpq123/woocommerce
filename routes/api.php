@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
-})->middleware('auth:sanctum');
+})->middleware(['auth:sanctum', 'check.token.expiry', 'throttle:60,1']);
 
 // products
 Route::prefix('products')->group(function () {
@@ -15,7 +15,7 @@ Route::prefix('products')->group(function () {
 });
 
 // Route login
-Route::post('/login', [AuthController::class, 'login'])->name('api.login');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1,api-login')->name('api.login');
 
 Route::prefix('v1')->middleware(['auth:sanctum', 'check.token.expiry', 'throttle:60,1'])->group(function () {
     Route::resource('products', ProductController::class)->only(['index']);

@@ -236,8 +236,10 @@
 
                                                                     </div>
                                                                 </div>
-                                                                <form action="{{ route('admin.2fa.disable', $admin->uuid) }}" method="post">
+                                                                <form action="{{ route('admin.2fa.disable') }}" method="post">
                                                                     @csrf
+                                                                    <input type="password" name="current_password" class="form-control mb-2" placeholder="Mật khẩu hiện tại" autocomplete="current-password" required>
+                                                                    <input type="text" name="one_time_password" class="form-control mb-2" placeholder="Mã OTP (6 số)" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
                                                                     <button type="submit" class="btn btn-danger">
                                                                         <i class="fas fa-times"></i>
                                                                         {{__('admin.profile.2fa_disable')}}

@@ -2,65 +2,106 @@
 
 namespace App\Models\Traits;
 
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
+/**
+ * Two-factor helpers for back-office accounts.
+ *
+ * Recovery codes are stored as a JSON array of bcrypt hashes; the plain
+ * values are only returned once, right after they are generated.
+ */
 trait TwoFactorAuthenticatable
 {
     /**
-     * Kiểm tra xem người dùng đã bật 2FA chưa
+     * 2FA is active only when a secret exists and has been confirmed by an OTP.
      */
     public function hasTwoFactorEnabled(): bool
     {
-        return $this->two_factor_confirmed && $this->two_factor_enabled;
+        return ! empty($this->google2fa_secret)
+            && (bool) $this->two_factor_confirmed
+            && (bool) $this->two_factor_enabled;
     }
 
     /**
-     * Lấy recovery codes của người dùng
+     * Stored (hashed) recovery codes.
+     *
+     * @return list<string>
      */
     public function getRecoveryCodes(): array
     {
-        return $this->two_factor_recovery_codes ? json_decode($this->two_factor_recovery_codes, true) : [];
+        $codes = $this->two_factor_recovery_codes
+            ? json_decode($this->two_factor_recovery_codes, true)
+            : [];
+
+        return is_array($codes) ? array_values(array_filter($codes, 'is_string')) : [];
     }
 
     /**
-     * Tạo recovery codes mới
+     * Generate new recovery codes, persist their hashes and return the plain values.
+     *
+     * @return list<string>
      */
     public function generateRecoveryCodes(int $count = 8): array
     {
-        $recoveryCodes = [];
+        $plain = [];
 
         for ($i = 0; $i < $count; $i++) {
-            $recoveryCodes[] = Str::random(10);
+            $plain[] = Str::random(10);
         }
 
-        $this->two_factor_recovery_codes = json_encode($recoveryCodes);
+        $this->two_factor_recovery_codes = json_encode(array_map(
+            fn (string $code) => Hash::make($code),
+            $plain
+        ));
         $this->save();
 
-        return $recoveryCodes;
+        return $plain;
     }
 
     /**
-     * Xác thực recovery code
+     * Check a recovery code and consume it (single use).
+     * Accepts legacy plaintext entries with a constant-time strict comparison.
      */
     public function validateRecoveryCode(string $code): bool
     {
-        $recoveryCodes = $this->getRecoveryCodes();
+        $code = trim($code);
 
-        $position = array_search($code, $recoveryCodes);
+        if ($code === '') {
+            return false;
+        }
 
-        if ($position !== false) {
-            array_splice($recoveryCodes, $position, 1);
-            $this->two_factor_recovery_codes = json_encode($recoveryCodes);
-            $this->save();
+        $codes = $this->getRecoveryCodes();
 
-            return true;
+        foreach ($codes as $index => $stored) {
+            if (static::recoveryCodeMatches($code, $stored)) {
+                unset($codes[$index]);
+                $this->two_factor_recovery_codes = json_encode(array_values($codes));
+                $this->save();
+
+                return true;
+            }
         }
 
         return false;
     }
 
+    protected static function recoveryCodeMatches(string $code, string $stored): bool
+    {
+        if (static::isHashedRecoveryCode($stored)) {
+            return Hash::check($code, $stored);
+        }
+
+        return hash_equals($stored, $code);
+    }
+
+    public static function isHashedRecoveryCode(string $stored): bool
+    {
+        return Str::startsWith($stored, ['$2y$', '$2a$', '$2b$', '$argon2i$', '$argon2id$']);
+    }
+
     /**
-     * Bật 2FA cho người dùng
+     * Turn 2FA on (secret already verified by the caller).
      */
     public function enableTwoFactor(string $secret): void
     {
@@ -71,7 +112,7 @@ trait TwoFactorAuthenticatable
     }
 
     /**
-     * Tắt 2FA cho người dùng
+     * Turn 2FA off and drop every secret.
      */
     public function disableTwoFactor(): void
     {

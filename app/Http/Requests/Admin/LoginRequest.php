@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\AdminStatus;
+use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -28,10 +29,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'max:255'],
-            'password' => [
-                'required',
-            ],
+            'email' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
             // 'g-capcha-response' => ['required', new \App\Rules\RecapchaRule()],
         ];
@@ -53,34 +52,52 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited(); // Check Rate Limit
 
-        \Log::debug('Attempting to login with credentials:', $this->only('email', 'password'));
+        $guard = Auth::guard('admin');
 
-        if (! Auth::guard('admin')->attempt(
-            $this->only('email', 'password'),
-            $this->boolean('remember')
-        )) {
-            \Log::debug('Login failed - invalid credentials');
-            RateLimiter::hit($this->throttleKey());
+        // The admins provider uses App\Models\Admin, whose global scope already
+        // limits lookups to role admin/staff; the closure below states it explicitly.
+        $credentials = [
+            'email' => (string) $this->input('email'),
+            'password' => (string) $this->input('password'),
+            fn ($query) => $query->whereIn('role', Admin::backOfficeRoles()),
+        ];
 
-            throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
-            ]);
+        if (! $guard->attempt($credentials, $this->boolean('remember'))) {
+            $this->failLogin();
         }
 
-        \Log::debug('Login successful');
+        $user = $guard->user();
 
-        // check status
-        $user = Auth::guard('admin')->user();
-        \Log::debug('User status:', ['status' => $user->status, 'active' => AdminStatus::ACTIVE->value]);
+        // Defence in depth: re-check role and status after the attempt.
+        if (! $user instanceof Admin || ! $user->isBackOffice()) {
+            $guard->logout();
+            $this->failLogin();
+        }
 
-        if ($user->status != AdminStatus::ACTIVE->value) {
-            Auth::guard('admin')->logout();
+        $status = $user->status instanceof AdminStatus ? $user->status->value : (int) $user->status;
+
+        if ($status !== AdminStatus::ACTIVE->value) {
+            $guard->logout();
+            RateLimiter::hit($this->throttleKey());
+
             throw ValidationException::withMessages([
                 'email' => trans('auth.account_inactive'),
             ]);
         }
 
         RateLimiter::clear($this->throttleKey()); // Clear Rate Limit
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    protected function failLogin(): never
+    {
+        RateLimiter::hit($this->throttleKey());
+
+        throw ValidationException::withMessages([
+            'email' => trans('auth.failed'),
+        ]);
     }
 
     /**
@@ -110,7 +127,7 @@ class LoginRequest extends FormRequest
     public function throttleKey()
     {
         return Str::transliterate(
-            Str::lower($this->input('email')).'|'.$this->ip()
+            Str::lower((string) $this->input('email')).'|'.$this->ip()
         );
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\TwoFactorMiddleware;
 use App\Http\Requests\Admin\LoginRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,18 +30,24 @@ class LoginController extends Controller
     {
         try {
             $request->authenticate();
-            $session_token = Str::random(60);
 
-            Auth::guard('admin')->user()->update([
+            // Prevent session fixation and drop any 2FA flag from a previous session.
+            $request->session()->regenerate();
+            TwoFactorMiddleware::forget($request);
+
+            $session_token = Str::random(60);
+            $admin = Auth::guard('admin')->user();
+
+            $admin->update([
                 'last_login_at' => now(),
                 'last_login_ip' => $request->ip(),
                 'session_token' => $session_token,
                 'failed_attempts' => 0,
             ]);
 
-            if (Auth::loginUsingId(Auth::guard('admin')->user()->id)) {
-                Auth::logoutOtherDevices($request->password);
-            }
+            // Admin sessions only live on the `admin` guard; do not also log the
+            // account into the storefront `web` guard.
+            Auth::guard('admin')->logoutOtherDevices($request->input('password'));
 
             Session::put('encrypted_session', encrypt([
                 'ip' => $request->ip(),
@@ -50,11 +57,10 @@ class LoginController extends Controller
 
             return redirect()->intended(route('admin.dashboard'));
         } catch (ValidationException $e) {
-            \Log::warning('Login Failed', [
+            \Log::warning('Admin login failed', [
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
-                'email' => $request->email,
-                'error' => $e->errors(),
+                'email' => (string) $request->input('email'),
             ]);
             throw $e;
         }

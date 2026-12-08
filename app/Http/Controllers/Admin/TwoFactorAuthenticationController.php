@@ -3,116 +3,176 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\TwoFactorMiddleware;
+use App\Models\Admin;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use PragmaRX\Google2FA\Google2FA;
-use PragmaRX\Google2FALaravel\Support\Authenticator;
+use Throwable;
 
 class TwoFactorAuthenticationController extends Controller
 {
     /**
-     * Hiển thị trang xác thực 2FA
+     * Trang nhập OTP sau khi đăng nhập bằng mật khẩu.
      */
-    public function index()
+    public function index(Request $request)
     {
+        $user = $this->admin();
+
+        if (! $user->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.2fa.enable');
+        }
+
+        if (TwoFactorMiddleware::isVerified($request, $user->getAuthIdentifier())) {
+            return redirect()->route('admin.dashboard');
+        }
+
         return view('admin.auth.2fa.verify');
     }
 
     /**
-     * Xác thực mã OTP
+     * Trang nhập recovery code.
      */
-    public function verify(Request $request)
+    public function recovery(Request $request)
     {
-        $user = Auth::guard('admin')->user();
-        $request->validate([
-            'one_time_password' => 'required|numeric|digits:6',
-        ]);
-        $authenticator = app(Authenticator::class)->boot($request);
-        if ($authenticator->verifyGoogle2FA($user->google2fa_secret, $request->one_time_password)) {
-            // Đánh dấu người dùng đã xác thực 2FA
-            session()->put('google2fa.authenticated', true);
+        $user = $this->admin();
 
-            // Chuyển hướng đến trang đích sau khi xác thực thành công
-            return redirect()->intended(route('admin.dashboard'));
+        if (! $user->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.2fa.enable');
         }
 
-        throw ValidationException::withMessages([
-            'one_time_password' => [__('admin.2fa.invalid_otp')],
-        ]);
+        return view('admin.auth.2fa.recovery');
     }
 
     /**
-     * Bật 2FA cho người dùng
+     * Xác thực mã OTP.
+     */
+    public function verify(Request $request)
+    {
+        $request->validate([
+            'one_time_password' => ['required', 'string', 'digits:6'],
+        ]);
+
+        $user = $this->admin();
+
+        if (! $user->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.2fa.enable');
+        }
+
+        if (! $this->verifyOtp($user, $request->input('one_time_password'))) {
+            throw ValidationException::withMessages([
+                'one_time_password' => [__('admin.2fa.invalid_otp')],
+            ]);
+        }
+
+        $this->completeTwoFactorLogin($request, $user);
+
+        return redirect()->intended(route('admin.dashboard'));
+    }
+
+    /**
+     * Xác thực bằng recovery code (dùng một lần).
+     */
+    public function verifyWithRecoveryCode(Request $request)
+    {
+        $request->validate([
+            'recovery_code' => ['required', 'string', 'max:64'],
+        ]);
+
+        $user = $this->admin();
+
+        if (! $user->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.2fa.enable');
+        }
+
+        if (! $user->validateRecoveryCode((string) $request->input('recovery_code'))) {
+            throw ValidationException::withMessages([
+                'recovery_code' => [__('admin.2fa.invalid_recovery_code')],
+            ]);
+        }
+
+        $this->completeTwoFactorLogin($request, $user);
+
+        return redirect()->intended(route('admin.dashboard'));
+    }
+
+    /**
+     * Bắt đầu thiết lập 2FA. Không bao giờ trả lại secret của 2FA đã kích hoạt.
      */
     public function enable(Request $request)
     {
-        $user = Auth::user();
-        $google2fa = new Google2FA;
-        // Create a new secret key if it doesn't exist for the user
-        if (empty($user->google2fa_secret)) {
-            $user->google2fa_secret = $google2fa->generateSecretKey();
-            $user->save();
+        $user = $this->admin();
+
+        if ($user->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.profile.index')
+                ->with('error', 'Xác thực 2 lớp đã được bật. Hãy tắt trước khi thiết lập lại.');
         }
 
-        // Create URL for the QR code
+        $google2fa = new Google2FA;
+
+        // Each visit issues a fresh pending secret; it only becomes active after confirm().
+        $user->google2fa_secret = $google2fa->generateSecretKey(32);
+        $user->two_factor_confirmed = false;
+        $user->two_factor_enabled = false;
+        $user->save();
+
+        $recoveryCodes = $user->generateRecoveryCodes();
+
         $qrCodeUrl = $google2fa->getQRCodeUrl(
             config('app.name'),
             $user->email,
             $user->google2fa_secret
         );
 
-        // Create QR code image
-        $writer = new \BaconQrCode\Writer(
-            new \BaconQrCode\Renderer\ImageRenderer(
-                new \BaconQrCode\Renderer\RendererStyle\RendererStyle(200),
-                new \BaconQrCode\Renderer\Image\SvgImageBackEnd
-            )
-        );
+        $writer = new Writer(new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd));
         $qrCodeImage = base64_encode($writer->writeString($qrCodeUrl));
 
-        // Create recovery codes
-        if (empty($user->two_factor_recovery_codes)) {
-            $recoveryCodes = $this->generateRecoveryCodes();
-            $user->two_factor_recovery_codes = json_encode($recoveryCodes);
-            $user->save();
-        } else {
-            $recoveryCodes = json_decode($user->two_factor_recovery_codes, true);
-        }
-
-        return view('admin.auth.2fa.setup', [
-            'qrCodeUrl' => 'data:image/svg+xml;base64,'.$qrCodeImage,
-            'secret' => $user->google2fa_secret,
-            'recoveryCodes' => $recoveryCodes,
-        ]);
+        return response()
+            ->view('admin.auth.2fa.setup', [
+                'qrCodeUrl' => 'data:image/svg+xml;base64,'.$qrCodeImage,
+                'secret' => $user->google2fa_secret,
+                'recoveryCodes' => $recoveryCodes,
+            ])
+            ->header('Cache-Control', 'no-store, private');
     }
 
     /**
-     * Xác nhận và hoàn tất việc bật 2FA
+     * Xác nhận OTP đầu tiên để kích hoạt 2FA.
      */
     public function confirm(Request $request)
     {
         $request->validate([
-            'code' => 'required|numeric|digits:6',
+            'code' => ['required', 'string', 'digits:6'],
         ]);
 
-        $user = Auth::user();
-        $google2fa = new Google2FA;
+        $user = $this->admin();
 
-        // Xác thực mã OTP
-        $valid = $google2fa->verifyKey($user->google2fa_secret, $request->code);
+        if ($user->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.profile.index');
+        }
 
-        if (! $valid) {
+        if (empty($user->google2fa_secret)) {
+            return redirect()->route('admin.2fa.enable');
+        }
+
+        if (! $this->verifyOtp($user, $request->input('code'))) {
             throw ValidationException::withMessages([
                 'code' => [__('admin.2fa.invalid_confirmation_code')],
             ]);
         }
 
-        // Đánh dấu 2FA đã được xác nhận
         $user->two_factor_confirmed = true;
         $user->two_factor_enabled = true;
         $user->save();
+
+        $this->completeTwoFactorLogin($request, $user);
 
         toastr()->success(__('admin.2fa.enabled_successfully'));
 
@@ -120,89 +180,107 @@ class TwoFactorAuthenticationController extends Controller
     }
 
     /**
-     * Vô hiệu hóa 2FA
+     * Tắt 2FA: cần phiên đã qua 2FA + mật khẩu hiện tại + OTP.
+     * Vì 2FA là bắt buộc, admin sẽ được chuyển sang thiết lập lại ngay.
      */
     public function disable(Request $request)
     {
+        $user = $this->admin();
+        $this->ensureReauthenticated($request, $user);
 
-        $user = Auth::user();
+        $user->disableTwoFactor();
+        Cache::forget($this->otpCacheKey($user));
+        TwoFactorMiddleware::forget($request);
 
-        // Vô hiệu hóa 2FA
-        $user->two_factor_confirmed = false;
-        $user->two_factor_enabled = false;
-        $user->google2fa_secret = null;
-        $user->two_factor_recovery_codes = null;
-        $user->save();
-
-        return redirect()->route('admin.profile.index')
+        return redirect()->route('admin.2fa.enable')
             ->with('success', __('admin.2fa.disabled_successfully'));
     }
 
     /**
-     * Tạo lại recovery codes
+     * Tạo lại recovery codes (POST): cần phiên đã qua 2FA + mật khẩu hiện tại + OTP.
      */
-    public function regenerateRecoveryCodes()
+    public function regenerateRecoveryCodes(Request $request)
     {
-        $user = Auth::user();
+        $user = $this->admin();
+        $this->ensureReauthenticated($request, $user);
 
-        // Kiểm tra xem 2FA đã được bật chưa
-        if (! $user->two_factor_confirmed) {
-            return redirect()->route('admin.profile.index')
-                ->with('error', __('admin.2fa.not_enabled'));
-        }
+        $recoveryCodes = $user->generateRecoveryCodes();
 
-        // Tạo recovery codes mới
-        $recoveryCodes = $this->generateRecoveryCodes();
-        $user->two_factor_recovery_codes = json_encode($recoveryCodes);
-        $user->save();
+        return response()
+            ->view('admin.auth.2fa.recovery-codes', ['recoveryCodes' => $recoveryCodes])
+            ->header('Cache-Control', 'no-store, private');
+    }
 
-        return view('admin.auth.2fa.recovery-codes', [
-            'recoveryCodes' => $recoveryCodes,
-        ]);
+    protected function admin(): Admin
+    {
+        /** @var Admin $user */
+        $user = Auth::guard('admin')->user();
+
+        abort_unless($user instanceof Admin, 403);
+
+        return $user;
     }
 
     /**
-     * Xác thực bằng recovery code
+     * @throws ValidationException
      */
-    public function verifyWithRecoveryCode(Request $request)
+    protected function ensureReauthenticated(Request $request, Admin $user): void
     {
         $request->validate([
-            'recovery_code' => 'required',
+            'current_password' => ['required', 'string'],
+            'one_time_password' => ['required', 'string', 'digits:6'],
         ]);
 
-        $user = Auth::user();
-        $recoveryCode = $request->recovery_code;
-        $recoveryCodes = json_decode($user->two_factor_recovery_codes, true);
-
-        // Kiểm tra recovery code
-        if (in_array($recoveryCode, $recoveryCodes)) {
-            // Xóa recovery code đã sử dụng
-            $recoveryCodes = array_diff($recoveryCodes, [$recoveryCode]);
-            $user->two_factor_recovery_codes = json_encode($recoveryCodes);
-            $user->save();
-
-            // Đánh dấu người dùng đã xác thực 2FA
-            session()->put('google2fa.authenticated', true);
-
-            return redirect()->intended(route('admin.dashboard'));
+        if (! Hash::check((string) $request->input('current_password'), (string) $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Mật khẩu hiện tại không đúng.'],
+            ]);
         }
 
-        throw ValidationException::withMessages([
-            'recovery_code' => [__('admin.2fa.invalid_recovery_code')],
-        ]);
+        if (! $this->verifyOtp($user, $request->input('one_time_password'))) {
+            throw ValidationException::withMessages([
+                'one_time_password' => [__('admin.2fa.invalid_otp')],
+            ]);
+        }
     }
 
     /**
-     * Tạo recovery codes
+     * Verify a TOTP and reject replay of an already-used code.
      */
-    protected function generateRecoveryCodes($count = 8)
+    protected function verifyOtp(Admin $user, mixed $code): bool
     {
-        $recoveryCodes = [];
-
-        for ($i = 0; $i < $count; $i++) {
-            $recoveryCodes[] = Str::random(10);
+        if (! is_string($code) || empty($user->google2fa_secret)) {
+            return false;
         }
 
-        return $recoveryCodes;
+        try {
+            $timestamp = (new Google2FA)->verifyKeyNewer(
+                $user->google2fa_secret,
+                $code,
+                (int) Cache::get($this->otpCacheKey($user), 0),
+                (int) config('google2fa.window', 1)
+            );
+        } catch (Throwable) {
+            return false;
+        }
+
+        if ($timestamp === false) {
+            return false;
+        }
+
+        Cache::put($this->otpCacheKey($user), $timestamp, now()->addMinutes(10));
+
+        return true;
+    }
+
+    protected function otpCacheKey(Admin $user): string
+    {
+        return 'admin-2fa-last-ts:'.$user->getAuthIdentifier();
+    }
+
+    protected function completeTwoFactorLogin(Request $request, Admin $user): void
+    {
+        $request->session()->regenerate();
+        TwoFactorMiddleware::markVerified($request, $user->getAuthIdentifier());
     }
 }
