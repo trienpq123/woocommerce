@@ -32,7 +32,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'status' => AdminStatus::ACTIVE->value,
-            'role' => RoleStatus::ADMIN->value,
+            'role' => RoleStatus::CUSTOMER->value,
         ];
     }
 
@@ -44,5 +44,15 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn () => ['role' => RoleStatus::ADMIN->value]);
+    }
+
+    public function staff(): static
+    {
+        return $this->state(fn () => ['role' => RoleStatus::STAFF->value]);
     }
 }
