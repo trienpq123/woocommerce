@@ -28,7 +28,7 @@ class CheckoutIntegrityTest extends MoneyTestCase
         $this->checkout($first, [$this->cartLine($product, 1)]);
 
         $this->assertSame(0, (int) $product->fresh()->stock_quantity);
-        $this->assertSame(ProductStockStatus::OUT_OF_STOCK->value, $product->fresh()->getRawOriginal('stock_status'));
+        $this->assertSame(ProductStockStatus::OUT_OF_STOCK->value, $product->fresh()->stock_status->value);
 
         try {
             $this->checkout($second, [$this->cartLine($product, 1)]);

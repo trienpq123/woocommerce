@@ -94,12 +94,7 @@ class ProductService
             return $stockQuantity;
         }
 
-        // stock_status is not cast on Product: compare against the raw value as well as the enum.
-        $stockStatus = $product->stock_status instanceof ProductStockStatus
-            ? $product->stock_status
-            : ProductStockStatus::tryFrom((string) $product->stock_status);
-
-        return $stockStatus === ProductStockStatus::OUT_OF_STOCK ? 0 : null;
+        return $product->stock_status === ProductStockStatus::OUT_OF_STOCK ? 0 : null;
     }
 
     public function validatePurchase(Product $product, ?int $productVariantId, int $quantity): array
