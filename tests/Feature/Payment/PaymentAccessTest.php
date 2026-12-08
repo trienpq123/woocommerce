@@ -31,7 +31,7 @@ class PaymentAccessTest extends TestCase
         $intruder = User::factory()->create(['role' => 'customer']);
         $order = $this->makeOrderFor($owner);
 
-        $this->actingAs($intruder)->get("/payment/fail/{$order->id}");
+        $this->actingAs($intruder)->post("/payment/fail/{$order->id}");
 
         $order->refresh();
         $this->assertSame(PaymentStatus::PROCESS, $order->payment_status);
@@ -43,7 +43,7 @@ class PaymentAccessTest extends TestCase
         $owner = User::factory()->create(['role' => 'customer']);
         $order = $this->makeOrderFor($owner);
 
-        $this->get("/payment/fail/{$order->id}");
+        $this->post("/payment/fail/{$order->id}");
 
         $this->assertSame(PaymentStatus::PROCESS, $order->fresh()->payment_status);
     }

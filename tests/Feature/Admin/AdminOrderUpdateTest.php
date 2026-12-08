@@ -57,6 +57,7 @@ class AdminOrderUpdateTest extends TestCase
     private function makeOrder(array $attributes = []): Orders
     {
         $order = Orders::factory()->create(array_merge([
+            'payment_method' => \App\Enums\PaymentMethod::COD->value,
             'status' => OrderStatus::PROCESS->value,
             'payment_status' => PaymentStatus::PROCESS->value,
             'total' => 500000,

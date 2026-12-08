@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Factories\PaymentGateFactory;
 use App\Models\Orders;
+use Illuminate\Support\Facades\DB;
 
 class PaymentService
 {
@@ -33,10 +34,20 @@ class PaymentService
      */
     private function handleCod(Orders $order): string
     {
-        $order->update([
-            'payment_status' => PaymentStatus::CONFIRM->value,
-            'status' => OrderStatus::PROCESS->value,
-        ]);
+        DB::transaction(function () use ($order) {
+            $locked = Orders::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            // A concurrent cancellation must not be turned back into a confirmed order.
+            if (! $locked->isAwaitingPayment()) {
+                throw new \DomainException('Order is no longer awaiting payment.');
+            }
+
+            $locked->update([
+                'payment_status' => PaymentStatus::CONFIRM->value,
+                'status' => OrderStatus::PROCESS->value,
+            ]);
+        });
+        $order->refresh();
 
         // Confirmation mail is already sent once by CheckoutService after the order commit.
 

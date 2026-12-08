@@ -29,14 +29,14 @@ class OrdersFactory extends Factory
             'province' => $this->faker->city(),
             'district' => $this->faker->city(),
             'ward' => $this->faker->city(),
-            'status' => $this->faker->randomElement(OrderStatus::cases())->value,
+            'status' => OrderStatus::PROCESS->value,
             'sub_total' => $this->faker->randomFloat(2, 100000, 5000000),
             'total' => $this->faker->randomFloat(2, 100000, 5000000),
             'coupon_code' => $this->faker->optional(0.3)->randomElement(['SALE10', 'SALE20', 'DISCOUNT30', 'WELCOME50']),
             'discount_amount' => $this->faker->randomFloat(2, 0, 500000),
             'shipping_fee' => $this->faker->randomFloat(2, 15000, 50000),
             'payment_method' => $this->faker->randomElement(PaymentMethod::cases())->value,
-            'payment_status' => $this->faker->randomElement(PaymentStatus::cases())->value,
+            'payment_status' => PaymentStatus::PROCESS->value,
             'note' => $this->faker->optional(0.7)->sentence(10),
         ];
     }

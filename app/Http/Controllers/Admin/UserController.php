@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\RoleStatus;
+use App\Models\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserRequest;
 use App\Services\Admin\UserService;
@@ -64,6 +65,8 @@ class UserController extends Controller
      */
     public function store(UserRequest $request)
     {
+        $this->guardPrivileges($request);
+
         try {
             $this->userService->createUser($request->all());
             toastr()->success(__('admin.user.create.success'));
@@ -103,6 +106,8 @@ class UserController extends Controller
      */
     public function update(Request $request, int $id)
     {
+        $this->guardPrivileges($request, $id);
+
         try {
             $this->userService->updateUser($id, $request->all());
             toastr()->success(__('admin.user.update.success'));
@@ -121,6 +126,8 @@ class UserController extends Controller
      */
     public function destroy(string $id)
     {
+        $this->guardPrivileges(request(), (int) $id);
+
         try {
             $this->userService->deleteUser($id);
             toastr()->success(__('admin.user.delete.success'));
@@ -128,5 +135,22 @@ class UserController extends Controller
             toastr()->error(__('admin.user.delete.error'));
             \Log::error($e->getMessage());
         }
+    }
+
+    /**
+     * Only super-admin may assign roles/permissions, make an account admin/staff,
+     * or change an account that already is admin/staff.
+     */
+    private function guardPrivileges(Request $request, ?int $targetId = null): void
+    {
+        if (auth('admin')->user()?->hasRole('super-admin')) {
+            return;
+        }
+
+        $grants = $request->filled('roles')
+            || $request->filled('permissions')
+            || in_array($request->input('role'), [RoleStatus::ADMIN->value, RoleStatus::STAFF->value], false);
+
+        abort_if($grants || ($targetId !== null && Admin::query()->whereKey($targetId)->exists()), 403);
     }
 }

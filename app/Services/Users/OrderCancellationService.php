@@ -60,7 +60,7 @@ class OrderCancellationService implements CancelsOrders
             throw new \LogicException('cancelLocked() must run inside a transaction on a locked order row.');
         }
 
-        if ($order->status === OrderStatus::CANCEL
+        if ($order->status !== OrderStatus::PROCESS
             || $order->payment_status === PaymentStatus::CANCELLED
             || ! in_array($order->payment_status, $cancellableFrom, true)) {
             return false;

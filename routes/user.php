@@ -61,7 +61,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Customer abandons the payment: cancels only the own, still unpaid order.
-    Route::get('/payment/fail/{id}', [PaymentController::class, 'fail'])->whereNumber('id')->name('payment.fail');
+    Route::post('/payment/fail/{id}', [PaymentController::class, 'fail'])->whereNumber('id')->name('payment.fail');
 
     // MoMo status polling: owner only, throttled.
     Route::get('/payment/momo/status/{orderNumber}', [PaymentController::class, 'momoStatus'])

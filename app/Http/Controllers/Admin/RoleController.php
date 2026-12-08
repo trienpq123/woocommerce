@@ -55,6 +55,8 @@ class RoleController extends Controller
      */
     public function store(RoleRequest $request)
     {
+        abort_unless(auth('admin')->user()?->hasRole('super-admin'), 403);
+
         $role = $this->roleService->createRole($request->all());
         if ($role) {
             // toastr()->success('Role created successfully');
@@ -88,6 +90,8 @@ class RoleController extends Controller
      */
     public function update(RoleRequest $request, int $id)
     {
+        abort_unless(auth('admin')->user()?->hasRole('super-admin'), 403);
+
         $role = $this->roleService->updateRole($id, $request->all());
         if ($role) {
             toastr()->success('Role updated successfully');
@@ -103,6 +107,8 @@ class RoleController extends Controller
      */
     public function destroy(string $id)
     {
+        abort_unless(auth('admin')->user()?->hasRole('super-admin'), 403);
+
         $role = $this->roleService->deleteRole($id);
         if ($role) {
             toastr()->success('Role deleted successfully');

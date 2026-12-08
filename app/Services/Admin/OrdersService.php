@@ -79,6 +79,10 @@ class OrdersService
 
             // Re-check under the row lock: the FormRequest check ran on unlocked data.
             $errors = self::transitionErrors($fromStatus, $toStatus, $fromPayment, $toPayment);
+            if ($fromPayment === PaymentStatus::PROCESS && $toPayment === PaymentStatus::CONFIRM
+                && in_array($order->payment_method, [PaymentMethod::MOMO, PaymentMethod::VNPAY], true)) {
+                $errors['payment_status'] = __('Đơn thanh toán qua cổng chỉ được xác nhận bởi cổng thanh toán.');
+            }
             if ($errors !== []) {
                 throw ValidationException::withMessages($errors);
             }

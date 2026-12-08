@@ -34,7 +34,9 @@ Trạng thái: `todo` → `doing` → `review` → `done` | `blocked`. Base bran
 - Test SQLite: **305 pass, 0 fail**, exit 0. Race test kho + coupon: 2 pass trên MariaDB 12; `migrate:fresh` và rollback 6 bước chạy được.
 - Lỗi tích hợp đã sửa: admin hủy đơn không hoàn kho; `PaymentServiceTest` sai tên class nên chưa từng chạy.
 - Chưa kiểm chứng: MySQL 8, trình duyệt, nginx, CI trên GitHub.
-- Còn lại: T16 (security review), job tự hủy đơn quá hạn (phần còn lại của T11, chờ Q3), view sửa đơn admin và ẩn sidebar theo quyền (frontend).
+- ✅ T16 security review (phạm vi hẹp): không có P0; 7 P1 đã sửa, trừ quy tắc COD (Q8). 311 test pass, ổn định qua 6 lần chạy.
+- Cần thử trên sandbox: VNPay ký chuỗi bằng `PHP_QUERY_RFC3986` (có từ code gốc), có thể lệch với mẫu của VNPay.
+- Còn lại: job tự hủy đơn quá hạn (phần còn lại của T11, chờ Q3), view sửa đơn admin và ẩn sidebar theo quyền (frontend).
 
 ## Đợt 2: Base `integration/wave-1`
 
@@ -71,3 +73,4 @@ Trạng thái: `todo` → `doing` → `review` → `done` | `blocked`. Base bran
 - **Q5.** Đồng ý tách `OrderStatus` (pending/confirmed/shipping/completed/cancelled) và `PaymentStatus` (pending/paid/failed/refunded) không?
 - **Q6.** Review chỉ dành cho người đã mua (đơn hoàn tất)? Có cần duyệt trước khi hiển thị không?
 - **Q7.** Sau khi hoàn thiện lõi, ưu tiên tính năng nào trong task 29?
+- **Q8.** Đơn COD hiện được đánh dấu "đã thanh toán" ngay khi đặt, nên admin không hủy/hoàn kho được và doanh thu tính cả tiền chưa thu. Đổi thành "chờ thu tiền" cho tới khi giao xong?
