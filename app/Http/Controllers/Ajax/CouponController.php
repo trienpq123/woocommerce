@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Ajax;
 
+use App\Enums\CouponType;
 use App\Http\Controllers\Controller;
 use App\Services\Users\CartService;
 use App\Services\Users\CouponService;
@@ -19,42 +20,44 @@ class CouponController extends Controller
     {
         $request->validate(['code' => 'required|string']);
 
-        $subtotal  = (float) $request->input('subtotal', 0);
-        $userId    = auth()->id();
+        $userId = auth()->id();
 
-        // Lấy cart items để validate per-product/per-category coupon
-        $cartItems = collect($this->cartService->getCart())->map(fn($item) => [
-            'product_id'  => $item['product_id'],
-            'category_id' => $item['category_id'] ?? null,
-            'price'       => $item['price'],
-            'quantity'    => $item['quantity'],
-        ])->values()->toArray();
+        // Subtotal and items are priced on the server; the client-sent `subtotal` is ignored.
+        $cartItems = $this->cartService->getServerPricedItems();
+        $subtotal = (float) array_sum(array_map(fn ($item) => $item['price'] * $item['quantity'], $cartItems));
 
         $result = $this->couponService->validate($request->code, $subtotal, $userId, $cartItems);
 
-        if (!$result['valid']) {
+        if (! $result['valid']) {
             return response()->json(['success' => false, 'message' => $result['message']], 422);
         }
 
+        // free_ship waives the shipping fee only (same as CheckoutService): no discount on goods,
+        // otherwise the checkout page would show the 30.000đ twice (discount + free shipping).
+        $isFreeShip = $result['type'] === CouponType::FREE_SHIP->value;
+        $discount = $isFreeShip ? 0 : $result['discount'];
+        $message = $isFreeShip ? 'Áp dụng thành công! Miễn phí vận chuyển.' : $result['message'];
+
         session(['applied_coupon' => [
-            'code'     => $result['coupon']->code,
-            'id'       => $result['coupon']->id,
-            'discount' => $result['discount'],
-            'type'     => $result['coupon']->type,
+            'code' => $result['coupon']->code,
+            'id' => $result['coupon']->id,
+            'discount' => $discount,
+            'type' => $result['type'],
         ]]);
 
         return response()->json([
-            'success'            => true,
-            'message'            => $result['message'],
-            'discount'           => $result['discount'],
-            'type'               => $result['type'],
-            'discount_formatted' => number_format($result['discount'], 0, ',', '.') . '₫',
+            'success' => true,
+            'message' => $message,
+            'discount' => $discount,
+            'type' => $result['type'],
+            'discount_formatted' => number_format($discount, 0, ',', '.').'₫',
         ]);
     }
 
     public function remove(): JsonResponse
     {
         session()->forget('applied_coupon');
+
         return response()->json(['success' => true, 'message' => 'Đã xóa mã giảm giá.']);
     }
 }

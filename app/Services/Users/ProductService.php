@@ -130,10 +130,77 @@ class ProductService
         ];
     }
 
+    /**
+     * Effective unit price: sale_price when it is set and lower than price, otherwise price.
+     * Shared by the cart (display) and checkout (authoritative server-side pricing).
+     */
+    public function getEffectivePrice(Product $product, ?ProductVariants $variant = null): float
+    {
+        $basePrice = (float) ($variant ? ($variant->price ?? 0) : ($product->price ?? 0));
+        $salePrice = (float) ($variant ? ($variant->sale_price ?? 0) : ($product->sale_price ?? 0));
+
+        return ($salePrice > 0 && $salePrice < $basePrice) ? $salePrice : $basePrice;
+    }
+
+    /**
+     * Re-read the given products and all their variants with a row lock (SELECT ... FOR UPDATE).
+     *
+     * Must be called inside a DB transaction. Rows are locked in ascending id order
+     * (products first, then variants) so concurrent checkouts cannot deadlock each other.
+     * Each returned product has its `productVariants` relation set to the locked variants.
+     *
+     * @param  array<int>  $productIds
+     * @return \Illuminate\Support\Collection<int, Product> keyed by product id
+     */
+    public function lockProductsForCheckout(array $productIds): \Illuminate\Support\Collection
+    {
+        $productIds = collect($productIds)->map(fn ($id) => (int) $id)->unique()->sort()->values()->all();
+
+        $products = Product::query()
+            ->whereIn('id', $productIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $variants = ProductVariants::query()
+            ->whereIn('product_id', $productIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->groupBy('product_id');
+
+        foreach ($products as $product) {
+            $product->setRelation('productVariants', $variants->get($product->id, new Collection));
+        }
+
+        return $products;
+    }
+
+    /**
+     * Decrement stock with a conditional UPDATE (WHERE stock >= quantity) so stock can never go
+     * negative and concurrent updates cannot be lost. Throws when the row no longer has enough stock.
+     * Expected to run inside the checkout transaction on rows locked by lockProductsForCheckout().
+     */
     public function decrementStock(Product $product, ?ProductVariants $variant, int $quantity): void
     {
+        if ($quantity < 1) {
+            throw new \InvalidArgumentException('So luong san pham khong hop le.');
+        }
+
         if ($variant) {
-            $variant->decrement('stock', $quantity);
+            $affected = ProductVariants::query()
+                ->whereKey($variant->id)
+                ->where('stock', '>=', $quantity)
+                ->decrement('stock', $quantity);
+
+            if ($affected === 0) {
+                throw new \InvalidArgumentException('San pham hien khong du ton kho.');
+            }
+
+            $variant->stock = (int) $variant->stock - $quantity;
+            $variant->syncOriginalAttribute('stock');
+
             $product->update([
                 'stock_status' => $product->productVariants()->where('stock', '>', 0)->exists()
                     ? ProductStockStatus::IN_STOCK->value
@@ -145,10 +212,20 @@ class ProductService
 
         $availableStock = $this->getAvailableStock($product);
         if ($availableStock === null) {
+            // Stock is not tracked for this product.
             return;
         }
 
-        $remainingStock = max(0, $availableStock - $quantity);
+        $affected = Product::query()
+            ->whereKey($product->id)
+            ->where('stock_quantity', '>=', $quantity)
+            ->decrement('stock_quantity', $quantity);
+
+        if ($affected === 0) {
+            throw new \InvalidArgumentException('San pham hien khong du ton kho.');
+        }
+
+        $remainingStock = (int) Product::query()->whereKey($product->id)->value('stock_quantity');
         $product->update([
             'stock_quantity' => $remainingStock,
             'stock_status' => $remainingStock > 0

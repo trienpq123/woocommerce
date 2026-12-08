@@ -44,6 +44,7 @@ class Product extends Model implements HasMedia
         'image' => 'json',
         'status' => ProductStatus::class,
         'types' => ProductTypes::class,
+        'stock_status' => ProductStockStatus::class,
     ];
 
     protected function getImageAttribute($value)

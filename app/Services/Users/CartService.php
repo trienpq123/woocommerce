@@ -98,9 +98,9 @@ class CartService
             $cart[$cartKey]['quantity'] += $quantity;
         } else {
             // Effective price: use sale_price if set and > 0, else price
-            $basePrice = $variant ? ($variant->price ?? 0) : ($product->price ?? 0);
+            // Display only: checkout always re-prices from the DB (CheckoutService).
             $baseSalePrice = $variant ? ($variant->sale_price ?? 0) : ($product->sale_price ?? 0);
-            $effectivePrice = ($baseSalePrice > 0 && $baseSalePrice < $basePrice) ? $baseSalePrice : $basePrice;
+            $effectivePrice = $this->productService->getEffectivePrice($product, $variant);
 
             $image = getImageUrl($variant?->image ?: ($product->image[0] ?? null));
 
@@ -197,6 +197,41 @@ class CartService
     public function getKeyCart(array $product, ?int $variantId = null): string
     {
         return $variantId ? "{$product['id']}-{$variantId}" : (string) $product['id'];
+    }
+
+    /**
+     * Cart lines re-priced from the DB (effective price), ignoring the price stored in the cart.
+     * Lines whose product is gone or unpublished are skipped. No row locks: use for previews
+     * (e.g. coupon apply); checkout re-prices again on locked rows.
+     *
+     * @return array<int, array{product_id:int, category_id:?int, price:float, quantity:int}>
+     */
+    public function getServerPricedItems(): array
+    {
+        $items = [];
+        foreach ($this->getCart() as $item) {
+            $variantId = isset($item['variants']['product_variant_id'])
+                ? (int) $item['variants']['product_variant_id']
+                : null;
+            $product = $this->productService->getProductById((int) ($item['product_id'] ?? 0), $variantId);
+            if (! $product) {
+                continue;
+            }
+
+            $variant = $this->productService->findSelectedVariant($product, $variantId);
+            if ($variantId && ! $variant) {
+                continue;
+            }
+
+            $items[] = [
+                'product_id' => $product->id,
+                'category_id' => $product->category_id,
+                'price' => $this->productService->getEffectivePrice($product, $variant),
+                'quantity' => max(0, (int) ($item['quantity'] ?? 0)),
+            ];
+        }
+
+        return $items;
     }
 
     public function getTotalAmount(): float|int

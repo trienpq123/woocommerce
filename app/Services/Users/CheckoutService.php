@@ -2,139 +2,184 @@
 
 namespace App\Services\Users;
 
+use App\Enums\CouponType;
 use App\Enums\PaymentStatus;
 use App\Models\AdminNotification;
+use App\Models\Coupon;
 use App\Models\Orders;
 use App\Notifications\OrderConfirmation;
 use App\Repositories\Users\Contracts\OrdersRepositoryInterface;
 use Illuminate\Support\Facades\DB;
-use Throwable;
+use Illuminate\Support\Facades\Log;
 
 class CheckoutService
 {
+    /**
+     * Exception code thrown when the applied coupon is no longer usable.
+     * The caller should drop the coupon from the session.
+     */
+    public const ERR_COUPON_INVALID = 1001;
+
     public function __construct(
         protected OrdersRepositoryInterface $orderRepository,
         protected CouponService $couponService,
         protected ProductService $productService
     ) {}
 
-    public function createOrder(array $data): Orders|Throwable
+    /**
+     * Create an order from the cart.
+     *
+     * Prices, sub total, discount and total are computed on the server from rows locked inside the
+     * transaction; any `price` / `total_amount` coming from the cart or the caller is ignored.
+     * Side effects (mail, admin notification) run only after the transaction commits.
+     *
+     * @param  array  $data  validated checkout form + `carts` (+ optional `user_id`, defaults to the authenticated user)
+     * @param  array|null  $appliedCoupon  ['code' => ..., 'id' => ...] as stored by the coupon apply endpoint
+     */
+    public function createOrder(array $data, ?array $appliedCoupon = null): Orders
     {
-        DB::beginTransaction();
-        try {
-            // Re-validate coupon at checkout time (cart might have changed)
-            $discountAmount = 0;
-            $couponCode = null;
-            $couponType = null;
-            $appliedCoupon = session('applied_coupon');
+        $userId = $data['user_id'] ?? auth()->id();
+        // Backward compatible fallback; the controller passes the applied coupon explicitly.
+        $appliedCoupon ??= session('applied_coupon');
 
-            if ($appliedCoupon) {
-                $cartItems = collect($data['carts'])->map(fn ($item) => [
-                    'product_id' => $item['product_id'],
-                    'category_id' => $item['category_id'] ?? null,
-                    'price' => $item['price'],
-                    'quantity' => $item['quantity'],
-                ])->toArray();
+        return DB::transaction(function () use ($data, $appliedCoupon, $userId) {
+            // Lock order is always: coupon row first, then products (ascending id), then variants.
+            if (! empty($appliedCoupon['code'])) {
+                $this->assertCouponStillUsable((string) $appliedCoupon['code']);
+            }
+
+            $lines = $this->validateCartItems($data['carts'] ?? []);
+            $subTotal = (float) array_sum(array_column($lines, 'sub_total'));
+
+            $discountAmount = 0.0;
+            $shippingFee = Coupon::FLAT_SHIPPING_FEE;
+            $coupon = null;
+
+            if (! empty($appliedCoupon['code'])) {
+                $couponItems = array_map(fn (array $line) => [
+                    'product_id' => $line['product_id'],
+                    'category_id' => $line['category_id'],
+                    'price' => $line['price'],
+                    'quantity' => $line['quantity'],
+                ], $lines);
 
                 $validation = $this->couponService->validate(
-                    $appliedCoupon['code'],
-                    $data['total_amount'],
-                    auth()->id(),
-                    $cartItems
+                    (string) $appliedCoupon['code'],
+                    $subTotal,
+                    $userId,
+                    $couponItems,
+                    lock: true
                 );
 
-                if ($validation['valid']) {
-                    $couponCode = $appliedCoupon['code'];
-                    $discountAmount = $validation['discount'];
-                    $couponType = $validation['type'];
+                if (! $validation['valid']) {
+                    throw new \RuntimeException(
+                        'Mã giảm giá "'.$appliedCoupon['code'].'" không còn hợp lệ: '.$validation['message'],
+                        self::ERR_COUPON_INVALID
+                    );
+                }
+
+                $coupon = $validation['coupon'];
+
+                if ($coupon->type === CouponType::FREE_SHIP) {
+                    // The benefit of free_ship is the waived shipping fee, not a discount on goods.
+                    $shippingFee = 0;
                 } else {
-                    // Coupon no longer valid — clear it and inform user
-                    session()->forget('applied_coupon');
-                    throw new \Exception('Mã giảm giá "'.$appliedCoupon['code'].'" không còn hợp lệ: '.$validation['message']);
+                    $discountAmount = min((float) $validation['discount'], $subTotal);
                 }
             }
 
-            $shippingFee = ($couponType === 'free_ship') ? 0 : 30000;
-            $total = $data['total_amount'] - $discountAmount + $shippingFee;
-            $validatedCartItems = $this->validateCartItems($data['carts']);
+            $total = max(0, $subTotal - $discountAmount + $shippingFee);
 
             $order = $this->orderRepository->create([
                 'order_number' => 'ORD-'.uniqid(),
-                'user_id' => auth()->id(),
+                'user_id' => $userId,
                 'name' => $data['full_name'] ?? '',
                 'email' => $data['email_address'] ?? '',
                 'phone' => $data['phone_number'] ?? '',
                 'address' => $this->buildAddress($data),
                 'payment_method' => $data['payment_method'] ?? null,
                 'payment_status' => PaymentStatus::PROCESS->value,
-                'total' => max(0, $total),
-                'sub_total' => $data['total_amount'],
+                'total' => $total,
+                'sub_total' => $subTotal,
                 'discount_amount' => $discountAmount,
                 'shipping_fee' => $shippingFee,
-                'coupon_code' => $couponCode,
+                'coupon_code' => $coupon?->code,
                 'note' => $data['notes'] ?? '',
             ]);
 
             if (! $order) {
-                throw new \Exception('Failed to create order');
+                throw new \RuntimeException('Failed to create order');
             }
 
-            // Insert order items
-            $items = [];
-            foreach ($validatedCartItems as $key => $item) {
-                $items[$key] = [
-                    'product_id' => $item['product_id'],
-                    'order_id' => $order->id,
-                    'quantity' => $item['quantity'],
-                    'price' => $item['price'],
-                    'sub_total' => $item['price'] * $item['quantity'],
-                ];
-
-                if (isset($item['variants']) && ! empty($item['variants'])) {
-                    $items[$key]['product_variant_id'] = $item['variants']['product_variant_id'];
-                }
-            }
+            $items = array_map(fn (array $line) => [
+                'product_id' => $line['product_id'],
+                'product_variant_id' => $line['variant']?->id,
+                'order_id' => $order->id,
+                'quantity' => $line['quantity'],
+                'price' => $line['price'],
+                'sub_total' => $line['sub_total'],
+            ], $lines);
 
             $order->orderDetails()->insert($items);
 
-            foreach ($validatedCartItems as $item) {
-                $this->productService->decrementStock(
-                    $item['_product_model'],
-                    $item['_variant_model'] ?? null,
-                    $item['quantity']
-                );
+            foreach ($lines as $line) {
+                $this->productService->decrementStock($line['product'], $line['variant'], $line['quantity']);
             }
 
-            // Record coupon usage
-            if ($appliedCoupon && $couponCode) {
-                $this->couponService->recordUsage($appliedCoupon['id'], $order->id, auth()->id());
-                session()->forget('applied_coupon');
-            }
-
-            // Load order details for email
-            $order->load('orderDetails.product');
-
-            // Send order confirmation email
-            if (! empty($order->email)) {
+            if ($coupon) {
                 try {
-                    $order->notify(new OrderConfirmation($order));
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Order email failed: '.$e->getMessage());
+                    $this->couponService->recordUsage($coupon->id, $order->id, $userId);
+                } catch (\RuntimeException $e) {
+                    throw new \RuntimeException(
+                        'Mã giảm giá "'.$coupon->code.'" không còn hợp lệ: '.$e->getMessage(),
+                        self::ERR_COUPON_INVALID,
+                        $e
+                    );
                 }
             }
 
-            // Admin notification
-            try {
-                AdminNotification::notifyNewOrder($order->id, $order->id);
-            } catch (\Throwable) {
-            }
-
-            DB::commit();
+            DB::afterCommit(fn () => $this->dispatchOrderPlacedSideEffects($order));
 
             return $order;
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            throw $th;
+        }, 3);
+    }
+
+    /**
+     * Early, subtotal independent check on the locked coupon row (exists, active, in date, not exhausted).
+     */
+    private function assertCouponStillUsable(string $code): void
+    {
+        $coupon = Coupon::query()->where('code', strtoupper($code))->lockForUpdate()->first();
+
+        if (! $coupon || ! $coupon->isValid()) {
+            throw new \RuntimeException(
+                'Mã giảm giá "'.$code.'" không còn hợp lệ: '.($coupon
+                    ? 'Mã giảm giá đã hết hạn hoặc không còn hiệu lực.'
+                    : 'Mã giảm giá không tồn tại.'),
+                self::ERR_COUPON_INVALID
+            );
+        }
+    }
+
+    /**
+     * Mail + admin notification. Runs after commit; failures must never affect the order.
+     */
+    private function dispatchOrderPlacedSideEffects(Orders $order): void
+    {
+        $order->load('orderDetails.product');
+
+        if (! empty($order->email)) {
+            try {
+                $order->notify(new OrderConfirmation($order));
+            } catch (\Throwable $e) {
+                Log::warning('Order email failed: '.$e->getMessage());
+            }
+        }
+
+        try {
+            AdminNotification::notifyNewOrder($order->id, $order->id);
+        } catch (\Throwable $e) {
+            Log::warning('Admin order notification failed: '.$e->getMessage());
         }
     }
 
@@ -150,30 +195,47 @@ class CheckoutService
         return implode(', ', $parts);
     }
 
+    /**
+     * Lock the products/variants of the cart, validate stock on the locked rows and price every
+     * line from the DB. Only product_id, variant id and quantity are taken from the cart.
+     *
+     * @return array<int, array{product_id:int, category_id:?int, product:\App\Models\Product, variant:?\App\Models\ProductVariants, quantity:int, price:float, sub_total:float}>
+     */
     private function validateCartItems(array $carts): array
     {
         if (empty($carts)) {
             throw new \InvalidArgumentException('Gio hang dang trong.');
         }
 
-        return collect($carts)->map(function (array $item) {
-            $variantId = $item['variants']['product_variant_id'] ?? null;
-            $product = $this->productService->getProductById((int) $item['product_id'], $variantId);
+        $products = $this->productService->lockProductsForCheckout(
+            array_map(fn ($item) => (int) ($item['product_id'] ?? 0), $carts)
+        );
 
-            if (! $product) {
+        return collect($carts)->map(function (array $item) use ($products) {
+            $productId = (int) ($item['product_id'] ?? 0);
+            $variantId = isset($item['variants']['product_variant_id'])
+                ? (int) $item['variants']['product_variant_id']
+                : null;
+            $quantity = (int) ($item['quantity'] ?? 0);
+
+            $product = $products->get($productId);
+            if (! $product || ! $product->isPublished()) {
                 throw new \InvalidArgumentException('Co san pham trong gio hang khong con ton tai hoac da ngung ban.');
             }
 
-            $validation = $this->productService->validatePurchase(
-                $product,
-                $variantId,
-                (int) $item['quantity']
-            );
+            $validation = $this->productService->validatePurchase($product, $variantId, $quantity);
+            $variant = $validation['variant'];
+            $price = $this->productService->getEffectivePrice($product, $variant);
 
-            $item['_product_model'] = $product;
-            $item['_variant_model'] = $validation['variant'];
-
-            return $item;
+            return [
+                'product_id' => $product->id,
+                'category_id' => $product->category_id,
+                'product' => $product,
+                'variant' => $variant,
+                'quantity' => $quantity,
+                'price' => $price,
+                'sub_total' => $price * $quantity,
+            ];
         })->values()->all();
     }
 }

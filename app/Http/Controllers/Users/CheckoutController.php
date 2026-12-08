@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\CheckoutRequest;
 use App\Services\Users\CartService;
 use App\Services\Users\CheckoutService;
+use Illuminate\Support\Facades\Log;
 
 class CheckoutController extends Controller
 {
@@ -34,23 +35,31 @@ class CheckoutController extends Controller
 
         try {
             $data = $request->validated();
+            $data['carts'] = $this->cartService->getCart();
+            $data['user_id'] = auth()->id();
 
-            $carts = $this->cartService->getCart();
-            $data['carts'] = $carts;
-            $totalAmount = $this->cartService->getTotalAmount();
-            $data['total_amount'] = $totalAmount;
+            // Totals are computed by CheckoutService from the DB; nothing price-related is passed in.
+            $order = $this->checkoutService->createOrder($data, session('applied_coupon'));
 
-            $order = $this->checkoutService->createOrder($data);
-            if ($order) {
-                $this->cartService->clearCart();
+            session()->forget('applied_coupon');
+            $this->cartService->clearCart();
 
-                return redirect()->route('payment.index', $order->id);
-            }
+            return redirect()->route('payment.index', $order->id);
         } catch (\Throwable $th) {
-            \Illuminate\Support\Facades\Log::error($th->getMessage());
-            \Illuminate\Support\Facades\Log::error($th->getTraceAsString());
+            $couponInvalid = $th->getCode() === CheckoutService::ERR_COUPON_INVALID;
+            if ($couponInvalid) {
+                session()->forget('applied_coupon');
+            }
 
-            return back()->with('error', $th->getMessage());
+            Log::error($th->getMessage());
+            Log::error($th->getTraceAsString());
+
+            // Only business-rule messages are shown to the customer; never leak DB/internal errors.
+            $message = ($couponInvalid || $th instanceof \InvalidArgumentException)
+                ? $th->getMessage()
+                : 'Đặt hàng không thành công, vui lòng thử lại.';
+
+            return back()->with('error', $message);
         }
     }
 }
