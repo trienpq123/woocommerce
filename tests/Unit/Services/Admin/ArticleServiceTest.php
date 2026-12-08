@@ -31,7 +31,6 @@ use Tests\TestCase;
  * - getAllPermissions() và getPermissionByRole() gọi $this->permissionRepo
  *   nhưng property này không được inject → sẽ crash (không test được)
  * - getAll() gọi $this->articleRepo->getAll() nhưng interface có getALl() (typo)
- * - deleteRole() tên không khớp domain (Article service nhưng tên deleteRole)
  * → Test sẽ document những vấn đề này
  */
 class ArticleServiceTest extends TestCase
@@ -273,8 +272,8 @@ class ArticleServiceTest extends TestCase
         Auth::login($user);
 
         // Mock tags
-        $tag1 = new Tags(['id' => 1, 'name' => 'laravel']);
-        $tag2 = new Tags(['id' => 2, 'name' => 'php']);
+        $tag1 = (new Tags(['name' => 'laravel']))->forceFill(['id' => 1]);
+        $tag2 = (new Tags(['name' => 'php']))->forceFill(['id' => 2]);
 
         // TagRepository::firstOrCreate() được gọi 2 lần (2 tags)
         $this->tagRepo
@@ -453,8 +452,8 @@ class ArticleServiceTest extends TestCase
     public function test_updateArticle_syncs_new_tags(): void
     {
         // Arrange
-        $tag1 = new Tags(['id' => 10, 'name' => 'vue']);
-        $tag2 = new Tags(['id' => 11, 'name' => 'react']);
+        $tag1 = (new Tags(['name' => 'vue']))->forceFill(['id' => 10]);
+        $tag2 = (new Tags(['name' => 'react']))->forceFill(['id' => 11]);
 
         $this->tagRepo
             ->expects($this->exactly(2))
@@ -488,17 +487,15 @@ class ArticleServiceTest extends TestCase
     }
 
     // =========================================================================
-    // PHẦN 5: deleteRole() — tên method không khớp domain
+    // PHẦN 5: deleteArticle()
     // =========================================================================
 
     /**
-     * TEST 14: deleteRole() delegate sang repository
+     * TEST 14: deleteArticle() delegate sang repository
      *
-     * LƯU Ý: Method tên "deleteRole" nhưng thực ra xóa Article
-     * → Đây là code smell (naming không nhất quán)
-     * → Nên đổi tên thành deleteArticle()
+     * Method đã được đổi tên từ deleteRole thành deleteArticle cho đúng domain.
      */
-    public function test_deleteRole_delegates_to_repository(): void
+    public function test_deleteArticle_delegates_to_repository(): void
     {
         // Arrange
         $this->articleRepo
@@ -508,20 +505,20 @@ class ArticleServiceTest extends TestCase
             ->willReturn(true);
 
         // Act
-        $result = $this->service->deleteRole(123);
+        $result = $this->service->deleteArticle(123);
 
         // Assert
         $this->assertTrue($result);
     }
 
     // =========================================================================
-    // PHẦN 6: getLastestArticles()
+    // PHẦN 6: getLatestArticles()
     // =========================================================================
 
     /**
-     * TEST 15: getLastestArticles() trả về collection với default limit
+     * TEST 15: getLatestArticles() trả về collection với default limit
      */
-    public function test_getLastestArticles_returns_collection_with_default_limit(): void
+    public function test_getLatestArticles_returns_collection_with_default_limit(): void
     {
         // Arrange
         $articles = new Collection([
@@ -536,7 +533,7 @@ class ArticleServiceTest extends TestCase
             ->willReturn($articles);
 
         // Act
-        $result = $this->service->getLastestArticles();
+        $result = $this->service->getLatestArticles();
 
         // Assert
         $this->assertInstanceOf(Collection::class, $result);
@@ -544,9 +541,9 @@ class ArticleServiceTest extends TestCase
     }
 
     /**
-     * TEST 16: getLastestArticles() truyền custom limit
+     * TEST 16: getLatestArticles() truyền custom limit
      */
-    public function test_getLastestArticles_passes_custom_limit_to_repository(): void
+    public function test_getLatestArticles_passes_custom_limit_to_repository(): void
     {
         // Arrange
         $this->articleRepo
@@ -556,7 +553,7 @@ class ArticleServiceTest extends TestCase
             ->willReturn(new Collection());
 
         // Act
-        $this->service->getLastestArticles(5);
+        $this->service->getLatestArticles(5);
     }
 
     // =========================================================================

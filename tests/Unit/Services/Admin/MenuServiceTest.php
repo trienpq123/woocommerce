@@ -30,13 +30,22 @@ class MenuServiceTest extends TestCase
         $this->service = new MenuService($this->menuRepo, $this->menuItemRepo);
     }
 
+    /**
+     * Tạo collection MenuItem (model thật, chưa lưu DB) từ mảng mô tả.
+     * Dùng forceFill vì id không nằm trong $fillable.
+     */
+    private function makeItems(array $rows): Collection
+    {
+        return collect($rows)->map(fn (array $row) => (new MenuItem)->forceFill($row));
+    }
+
     public function test_build_menu_tree_with_flat_items_returns_top_level_array(): void
     {
         // Arrange: create collection items
-        $items = collect([
-            ['id' => 1, 'title' => 'Home',    'parent_id' => null, 'order' => 0],
-            ['id' => 2, 'title' => 'About',   'parent_id' => null, 'order' => 1],
-            ['id' => 3, 'title' => 'Contact', 'parent_id' => null, 'order' => 2],
+        $items = $this->makeItems([
+            ['id' => 1, 'label' => 'Home',    'parent_id' => null, 'order' => 0],
+            ['id' => 2, 'label' => 'About',   'parent_id' => null, 'order' => 1],
+            ['id' => 3, 'label' => 'Contact', 'parent_id' => null, 'order' => 2],
         ]);
 
         // Act: call directly
@@ -45,9 +54,9 @@ class MenuServiceTest extends TestCase
         // Assert
         $this->assertIsArray($result);
         $this->assertCount(3, $result);
-        $this->assertEquals('Home', $result[0]['title']);
-        $this->assertEquals('About', $result[1]['title']);
-        $this->assertEquals('Contact', $result[2]['title']);
+        $this->assertEquals('Home', $result[0]['label']);
+        $this->assertEquals('About', $result[1]['label']);
+        $this->assertEquals('Contact', $result[2]['label']);
         // Top-level items có children = [] (empty array)
         $this->assertEquals([], $result[0]['children']);
     }
@@ -55,11 +64,11 @@ class MenuServiceTest extends TestCase
     public function test_build_menu_tree_with_nested_items_returns_correct_tree(): void
     {
         // Arrange
-        $items = collect([
-            ['id' => 1, 'title' => 'Home',     'parent_id' => null, 'order' => 0],
-            ['id' => 2, 'title' => 'Products', 'parent_id' => 1,    'order' => 0],
-            ['id' => 3, 'title' => 'Services', 'parent_id' => 1,    'order' => 1],
-            ['id' => 4, 'title' => 'Phones',   'parent_id' => 2,    'order' => 0],
+        $items = $this->makeItems([
+            ['id' => 1, 'label' => 'Home',     'parent_id' => null, 'order' => 0],
+            ['id' => 2, 'label' => 'Products', 'parent_id' => 1,    'order' => 0],
+            ['id' => 3, 'label' => 'Services', 'parent_id' => 1,    'order' => 1],
+            ['id' => 4, 'label' => 'Phones',   'parent_id' => 2,    'order' => 0],
         ]);
 
         // Act
@@ -67,16 +76,16 @@ class MenuServiceTest extends TestCase
 
         // Assert
         $this->assertCount(1, $result);
-        $this->assertEquals('Home', $result[0]['title']);
+        $this->assertEquals('Home', $result[0]['label']);
 
         // Home have 2 children: Products and Services
         $this->assertCount(2, $result[0]['children']);
-        $this->assertEquals('Products', $result[0]['children'][0]['title']);
-        $this->assertEquals('Services', $result[0]['children'][1]['title']);
+        $this->assertEquals('Products', $result[0]['children'][0]['label']);
+        $this->assertEquals('Services', $result[0]['children'][1]['label']);
 
         // Products have 1 child: Phones
         $this->assertCount(1, $result[0]['children'][0]['children']);
-        $this->assertEquals('Phones', $result[0]['children'][0]['children'][0]['title']);
+        $this->assertEquals('Phones', $result[0]['children'][0]['children'][0]['label']);
 
         // Phones have no children
         $this->assertEquals([], $result[0]['children'][0]['children'][0]['children']);
@@ -98,10 +107,10 @@ class MenuServiceTest extends TestCase
     public function test_build_menu_tree_with_specific_parent_id_returns_only_children(): void
     {
         // Arrange
-        $items = collect([
-            ['id' => 1, 'title' => 'Home',     'parent_id' => null, 'order' => 0],
-            ['id' => 2, 'title' => 'Products', 'parent_id' => 1,    'order' => 0],
-            ['id' => 3, 'title' => 'Services', 'parent_id' => 1,    'order' => 1],
+        $items = $this->makeItems([
+            ['id' => 1, 'label' => 'Home',     'parent_id' => null, 'order' => 0],
+            ['id' => 2, 'label' => 'Products', 'parent_id' => 1,    'order' => 0],
+            ['id' => 3, 'label' => 'Services', 'parent_id' => 1,    'order' => 1],
         ]);
 
         // Act
@@ -109,17 +118,17 @@ class MenuServiceTest extends TestCase
 
         // Assert
         $this->assertCount(2, $result);
-        $this->assertEquals('Products', $result[0]['title']);
-        $this->assertEquals('Services', $result[1]['title']);
+        $this->assertEquals('Products', $result[0]['label']);
+        $this->assertEquals('Services', $result[1]['label']);
     }
 
     public function test_get_menus_fetches_items_from_repo_and_builds_tree(): void
     {
         // Arrange: Mock menuItemRepo
-        $fakeItems = collect([
-            ['id' => 1, 'title' => 'Home',    'parent_id' => null, 'order' => 0],
-            ['id' => 2, 'title' => 'About',   'parent_id' => null, 'order' => 1],
-            ['id' => 3, 'title' => 'Contact', 'parent_id' => 1,    'order' => 0],
+        $fakeItems = $this->makeItems([
+            ['id' => 1, 'label' => 'Home',    'parent_id' => null, 'order' => 0],
+            ['id' => 2, 'label' => 'About',   'parent_id' => null, 'order' => 1],
+            ['id' => 3, 'label' => 'Contact', 'parent_id' => 1,    'order' => 0],
         ]);
 
         // Mock dependency menu item repo and return fake items
@@ -138,15 +147,15 @@ class MenuServiceTest extends TestCase
 
         // Home has 1 child (Contact)
         $this->assertCount(1, $result[0]['children']);
-        $this->assertEquals('Contact', $result[0]['children'][0]['title']);
+        $this->assertEquals('Contact', $result[0]['children'][0]['label']);
     }
 
     public function test_get_menus_by_location_returns_tree_when_menu_found(): void
     {
         // Arrange
-        $fakeMenuItems = collect([
-            ['id' => 1, 'title' => 'Home',  'parent_id' => null, 'order' => 0],
-            ['id' => 2, 'title' => 'About', 'parent_id' => null, 'order' => 1],
+        $fakeMenuItems = $this->makeItems([
+            ['id' => 1, 'label' => 'Home',  'parent_id' => null, 'order' => 0],
+            ['id' => 2, 'label' => 'About', 'parent_id' => null, 'order' => 1],
         ]);
 
         $fakeMenu = new Menus;
@@ -181,10 +190,10 @@ class MenuServiceTest extends TestCase
         $this->assertEmpty($result);
     }
 
-    public function test_get_menu_item_returns_null_due_to_missing_return_statement(): void
+    public function test_get_menu_item_returns_item_from_repository(): void
     {
         // Arrange
-        $fakeItem = new MenuItem(['id' => 1, 'title' => 'Home']);
+        $fakeItem = $this->makeItems([['id' => 1, 'label' => 'Home']])->first();
 
         $this->menuItemRepo
             ->method('findById')
@@ -194,7 +203,7 @@ class MenuServiceTest extends TestCase
         $result = $this->service->getMenuItem(1);
 
         // Assert
-        $this->assertNull($result);
+        $this->assertSame($fakeItem, $result);
     }
 
     public function test_find_by_id_returns_menu_when_found(): void
@@ -233,8 +242,8 @@ class MenuServiceTest extends TestCase
     {
         // Arrange
         $items = [
-            ['id' => 1, 'title' => 'Home'],
-            ['id' => 2, 'title' => 'About'],
+            ['id' => 1, 'label' => 'Home'],
+            ['id' => 2, 'label' => 'About'],
         ];
 
         // Mock MenuItem objects
@@ -263,7 +272,7 @@ class MenuServiceTest extends TestCase
             ->with(['order' => 1, 'parent_id' => null]);
 
         // Act
-        $result = $this->service->updateOrderMenuItem($items, menuId: 10);
+        $result = $this->service->updateOrderMenuItem($items, 10);
 
         // Assert
         $this->assertTrue($result);
@@ -275,11 +284,11 @@ class MenuServiceTest extends TestCase
         $items = [
             [
                 'id' => 1,
-                'title' => 'Home',
+                'label' => 'Home',
                 'children' => [
                     [
                         'id' => 2,
-                        'title' => 'Products',
+                        'label' => 'Products',
                         'order' => 0,
                         'parent' => 1,
                     ],
@@ -315,7 +324,7 @@ class MenuServiceTest extends TestCase
             ->with(['order' => 0, 'parent_id' => 1]);
 
         // Act
-        $result = $this->service->updateOrderMenuItem($items, menuId: 10);
+        $result = $this->service->updateOrderMenuItem($items, 10);
 
         // Assert
         $this->assertTrue($result);
