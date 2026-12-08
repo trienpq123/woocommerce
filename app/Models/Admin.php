@@ -6,11 +6,16 @@ use App\Models\Traits\TwoFactorAuthenticatable;
 use App\Scopes\AdminScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Spatie\Permission\Models\Role;
+use Spatie\Permission\Traits\HasRoles;
 
 class Admin extends Authenticatable
 {
-    use AdminScope, HasFactory, TwoFactorAuthenticatable;
+    use AdminScope, HasFactory, HasRoles, TwoFactorAuthenticatable;
+
+    /**
+     * Spatie roles/permissions for back-office accounts live on the `admin` guard.
+     */
+    protected $guard_name = 'admin';
 
     protected $table = 'users';
 
@@ -49,8 +54,14 @@ class Admin extends Authenticatable
         return "{$this->first_name} {$this->last_name}";
     }
 
-    public function roles()
+    /**
+     * Admin and User share the `users` table. Store polymorphic keys (Spatie
+     * model_has_roles / model_has_permissions) under the User class so roles
+     * assigned from the user management screen (App\Models\User) are the same
+     * rows the admin guard reads, and vice versa.
+     */
+    public function getMorphClass()
     {
-        return $this->belongsTo(Role::class);
+        return (new User)->getMorphClass();
     }
 }

@@ -30,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'request-id' => \App\Http\Middleware\RequestId::class,
             '2fa' => \App\Http\Middleware\TwoFactorMiddleware::class,
             'check.token.expiry' => \App\Http\Middleware\CheckTokenExpiry::class,
+            // spatie/laravel-permission (T13): use with the admin guard, e.g. permission:products.view,admin
+            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
+            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
+            'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
         ]);
 
         $middleware->redirectGuestsTo(function (Request $request) {

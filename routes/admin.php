@@ -37,52 +37,66 @@ Route::prefix('admin')->name('admin.')->middleware('security-headers')->group(fu
     });
 
     $router->middleware(['auth:admin', 'request-id', '2fa'])->group(function (Router $router) {
-        Route::resource('profile', ProfileController::class)->only(['index', 'update']);
-        Route::resource('user', UserController::class);
-        Route::resource('role', RoleController::class);
-        Route::resource('permission', PermissionController::class);
-        Route::resource('category', AdminCategoryController::class);
-        Route::resource('article', ArticleController::class);
-        Route::resource('dashboard-widgets', DashboardWidgetController::class);
-        Route::resource('menu-widget', MenuController::class);
-        Route::resource('topic', TopicController::class);
-        Route::resource('banner', BannersController::class);
-        Route::resource('products', ProductController::class);
-        Route::resource('orders', OrdersController::class);
-        Route::resource('attribute', AttributeController::class);
-        Route::resource('coupon', CouponController::class);
-        Route::resource('promotion', PromotionController::class);
-        Route::resource('review', ReviewController::class)->only(['index', 'show', 'update', 'destroy']);
+        // T13 / SEC-10: every back-office resource is gated by a Spatie permission
+        // on the admin guard (`<resource>.view|create|update|delete`, see
+        // docs/permissions.md). `super-admin` passes everything via Gate::before.
+        $can = static fn (string $permission): string => "permission:{$permission},admin";
+        $resource = static function (string $name, string $controller, string $permission) use ($can) {
+            return Route::resource($name, $controller)
+                ->middlewareFor(['index', 'show'], $can("{$permission}.view"))
+                ->middlewareFor(['create', 'store'], $can("{$permission}.create"))
+                ->middlewareFor(['edit', 'update'], $can("{$permission}.update"))
+                ->middlewareFor('destroy', $can("{$permission}.delete"));
+        };
 
+        // Available to every back-office account.
+        Route::resource('profile', ProfileController::class)->only(['index', 'update']);
         $router->get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         $router->get('/logout', [LoginController::class, 'logout'])->name('logout');
         $router->put('/profile/{uuid}/change-password', [ProfileController::class, 'changePassword'])->name('profile.change-password');
-        Route::get('setting', [SettingController::class, 'index'])->name('setting.index');
-        Route::put('setting', [SettingController::class, 'update'])->name('setting.update');
+
+        $resource('user', UserController::class, 'user');
+        $resource('role', RoleController::class, 'role');
+        $resource('permission', PermissionController::class, 'permission');
+        $resource('category', AdminCategoryController::class, 'category');
+        $resource('article', ArticleController::class, 'article');
+        $resource('dashboard-widgets', DashboardWidgetController::class, 'dashboard-widgets');
+        $resource('menu-widget', MenuController::class, 'menu-widget');
+        $resource('topic', TopicController::class, 'topic');
+        $resource('banner', BannersController::class, 'banner');
+        $resource('products', ProductController::class, 'products');
+        $resource('orders', OrdersController::class, 'orders');
+        $resource('attribute', AttributeController::class, 'attribute');
+        $resource('coupon', CouponController::class, 'coupon');
+        $resource('promotion', PromotionController::class, 'promotion');
+        $resource('review', ReviewController::class, 'review')->only(['index', 'show', 'update', 'destroy']);
+
+        Route::get('setting', [SettingController::class, 'index'])->middleware($can('setting.view'))->name('setting.index');
+        Route::put('setting', [SettingController::class, 'update'])->middleware($can('setting.update'))->name('setting.update');
 
         // Notifications
-        Route::prefix('notifications')->name('notifications.')->group(function () {
-            Route::get('/', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('index');
-            Route::get('/unread', [\App\Http\Controllers\Admin\NotificationController::class, 'unread'])->name('unread');
-            Route::post('/{id}/read', [\App\Http\Controllers\Admin\NotificationController::class, 'markRead'])->name('read');
-            Route::post('/read-all', [\App\Http\Controllers\Admin\NotificationController::class, 'markAllRead'])->name('read-all');
-            Route::delete('/{id}', [\App\Http\Controllers\Admin\NotificationController::class, 'destroy'])->name('destroy');
+        Route::prefix('notifications')->name('notifications.')->group(function () use ($can) {
+            Route::get('/', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->middleware($can('notifications.view'))->name('index');
+            Route::get('/unread', [\App\Http\Controllers\Admin\NotificationController::class, 'unread'])->middleware($can('notifications.view'))->name('unread');
+            Route::post('/{id}/read', [\App\Http\Controllers\Admin\NotificationController::class, 'markRead'])->middleware($can('notifications.update'))->name('read');
+            Route::post('/read-all', [\App\Http\Controllers\Admin\NotificationController::class, 'markAllRead'])->middleware($can('notifications.update'))->name('read-all');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\NotificationController::class, 'destroy'])->middleware($can('notifications.delete'))->name('destroy');
         });
 
         // Product Specs
-        Route::prefix('product/{uuid}/specs')->name('product.specs.')->group(function () {
+        Route::prefix('product/{uuid}/specs')->name('product.specs.')->middleware($can('products.update'))->group(function () {
             Route::post('/', [\App\Http\Controllers\Admin\ProductSpecController::class, 'store'])->name('store');
             Route::post('/crawl', [\App\Http\Controllers\Admin\ProductSpecController::class, 'crawl'])->name('crawl');
         });
 
         // Product Media (AJAX upload)
-        Route::prefix('product/{uuid}/media')->name('product.media.')->group(function () {
+        Route::prefix('product/{uuid}/media')->name('product.media.')->middleware($can('products.update'))->group(function () {
             Route::post('/', [\App\Http\Controllers\Admin\ProductController::class, 'uploadMedia'])->name('store');
             Route::delete('/{mediaId}', [\App\Http\Controllers\Admin\ProductController::class, 'deleteMedia'])->name('destroy');
         });
 
         // Export
-        Route::prefix('excel')->group(function () {
+        Route::prefix('excel')->middleware($can('exports.view'))->group(function () {
             // order
             Route::get('orders', [ExportController::class, 'exportOrders'])->name('exports.orders');
         });
