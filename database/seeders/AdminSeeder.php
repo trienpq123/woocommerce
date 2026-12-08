@@ -22,5 +22,8 @@ class AdminSeeder extends Seeder
                 'role' => 'admin',
             ]
         );
+
+        // T13: grant super-admin to admin@example.com (idempotent).
+        $this->call(AdminPermissionSeeder::class);
     }
 }

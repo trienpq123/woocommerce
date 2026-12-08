@@ -41,5 +41,8 @@ class AdminUserSeeder extends Seeder
                 'email_verified_at' => now(),
             ]);
         }
+
+        // T13: grant super-admin to admin@example.com (idempotent).
+        $this->call(AdminPermissionSeeder::class);
     }
 }
