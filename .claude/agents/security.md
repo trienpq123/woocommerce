@@ -1,7 +1,7 @@
 ---
 name: security
 description: "Review bảo mật cho thay đổi chạm thanh toán, auth, 2FA, phân quyền, dữ liệu cá nhân; báo phát hiện kèm file:dòng."
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 

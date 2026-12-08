@@ -1,7 +1,7 @@
 ---
 name: ba
 description: "Phân tích nghiệp vụ: luồng chính/ngoại lệ, quy tắc, dữ liệu và tiêu chí nghiệm thu khi yêu cầu chưa rõ."
-model: sonnet
+model: haiku
 tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch
 ---
 

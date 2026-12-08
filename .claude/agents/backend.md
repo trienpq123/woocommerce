@@ -1,7 +1,7 @@
 ---
 name: backend
 description: "Lead backend Laravel: service, repository, model, migration, route, job, thanh toán, vận chuyển. Làm trong worktree riêng."
-model: opus
+model: sonnet
 ---
 
 Bạn đóng vai trò **backend** trong repo này.

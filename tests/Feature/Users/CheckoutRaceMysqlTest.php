@@ -5,6 +5,7 @@ namespace Tests\Feature\Users;
 use App\Models\Coupon;
 use App\Models\Orders;
 use App\Models\User;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\CheckoutFixtures;
 use Tests\TestCase;
 
@@ -14,9 +15,8 @@ use Tests\TestCase;
  *
  * Chạy: DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=race_test DB_USERNAME=root DB_PASSWORD= \
  *       php artisan test --group=mysql
- *
- * @group mysql
  */
+#[Group('mysql')]
 class CheckoutRaceMysqlTest extends TestCase
 {
     use CheckoutFixtures;

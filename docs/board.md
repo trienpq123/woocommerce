@@ -28,6 +28,14 @@ Trạng thái: `todo` → `doing` → `review` → `done` | `blocked`. Base bran
 - `route:list` chạy được (236 route). Test: 38 fail / 69 pass → **5 fail / 1 skip / 213 pass**. 5 test còn lại là test thanh toán, chờ T10.
 - Chưa kiểm chứng: race condition đồng thời trên MySQL thật, CSP trên trình duyệt, nginx, CI trên GitHub.
 
+## Kết quả đợt 2 (đã merge vào `integration/wave-1`)
+
+- ✅ T10 (gồm phần hủy đơn của T11), T12, T13, T14, T15, T17, T18.
+- Test SQLite: **305 pass, 0 fail**, exit 0. Race test kho + coupon: 2 pass trên MariaDB 12; `migrate:fresh` và rollback 6 bước chạy được.
+- Lỗi tích hợp đã sửa: admin hủy đơn không hoàn kho; `PaymentServiceTest` sai tên class nên chưa từng chạy.
+- Chưa kiểm chứng: MySQL 8, trình duyệt, nginx, CI trên GitHub.
+- Còn lại: T16 (security review), job tự hủy đơn quá hạn (phần còn lại của T11, chờ Q3), view sửa đơn admin và ẩn sidebar theo quyền (frontend).
+
 ## Đợt 2: Base `integration/wave-1`
 
 | ID | Việc | Vai trò | Phụ thuộc |

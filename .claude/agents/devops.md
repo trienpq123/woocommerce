@@ -1,7 +1,7 @@
 ---
 name: devops
 description: "Hạ tầng: Docker, CI (.github), env, queue, dependency, deploy/rollback. Làm trong worktree riêng."
-model: sonnet
+model: haiku
 ---
 
 Bạn đóng vai trò **devops** trong repo này.

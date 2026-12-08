@@ -73,12 +73,12 @@ Chỉ đọc SKILL.md của vai trò liên quan. Nếu runtime có skill ngoài 
 
 Nằm cạnh checkout chính, trong `/Users/admin/orca/workspaces/woocommerce/`:
 
-| Worktree | Vai trò | Branch chờ (khi rảnh) | Model |
-|---|---|---|---|
-| `wt-backend` | backend | `agent/backend/idle` | opus |
-| `wt-frontend` | frontend | `agent/frontend/idle` | sonnet |
-| `wt-tester` | tester | `agent/tester/idle` | sonnet |
-| `wt-devops` | devops | `agent/devops/idle` | sonnet |
+| Worktree | Vai trò | Branch chờ (khi rảnh) |
+|---|---|---|
+| `wt-backend` | backend | `agent/backend/idle` |
+| `wt-frontend` | frontend | `agent/frontend/idle` |
+| `wt-tester` | tester | `agent/tester/idle` |
+| `wt-devops` | devops | `agent/devops/idle` |
 
 Nhận task mới trong worktree của vai trò mình:
 
@@ -93,12 +93,23 @@ Nếu cần 2 task cùng vai trò chạy song song, tạo thêm worktree tạm `
 
 ### Model theo vai trò (`.claude/agents/*.md`)
 
-| Model | Vai trò | Lý do |
+| Model | Vai trò | Khi nào gọi |
 |---|---|---|
-| opus | manager, architect, security, backend | Cần suy luận sâu: điều phối, trade-off, tiền/tồn kho/thanh toán, bảo mật |
-| sonnet | ba, designer, frontend, tester, devops | Khối lượng lớn, mẫu rõ ràng, cần nhanh |
+| haiku | ba, designer, devops | Việc theo mẫu: tiêu chí nghiệm thu, mô tả luồng, CI/config |
+| sonnet | backend, frontend, tester, security, manager | Mặc định cho code, test và review |
+| opus | architect | Chỉ khi cần quyết định kiến trúc khó đảo ngược |
 
-Manager có thể override model khi giao việc (ví dụ dùng opus cho tester khi viết test race condition).
+Chỉ override lên opus cho một lần chạy khi thiết kế lại luồng tiền hoặc auth, hoặc khi sonnet đã thất bại 1 lần ở đúng việc đó.
+
+### Tiết kiệm tài nguyên (bắt buộc)
+
+1. **XS/S: session chính tự làm.** Không gọi agent cho việc sửa vài file, chạy test, merge hay kiểm chứng.
+2. **Tối đa 2 agent chạy cùng lúc.** Chỉ song song khi hai việc thật sự độc lập.
+3. **Gộp vai trò theo feature.** Một agent `backend` làm luôn view và test của feature nhỏ, thay vì tách 3 agent.
+4. **Commit sau mỗi bước chạy được,** để hết hạn mức giữa chừng không mất việc.
+5. **Bị ngắt thì không resume agent có ngữ cảnh lớn.** Session chính xem `git status` trong worktree, chạy test, rồi tự hoàn tất hoặc giao agent mới với phạm vi hẹp.
+6. **Prompt nêu sẵn `file:dòng`** để agent không khảo sát lại cả repo. Không audit toàn repo lần nữa: dùng `docs/board.md`.
+7. **Bàn giao tối đa 20 dòng:** kết quả, lệnh kiểm chứng, rủi ro, việc cần người khác.
 
 ### Quy ước chung
 

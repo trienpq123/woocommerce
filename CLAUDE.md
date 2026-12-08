@@ -7,3 +7,4 @@
 - **Không** truyền `isolation: "worktree"`: nó tạo worktree từ `main` (thiếu quy tắc agent) và không có `vendor` riêng.
 - `ba`, `architect`, `designer`, `security` mặc định chỉ đọc và phân tích, chạy trên checkout hiện tại.
 - Khi giao việc, prompt phải nêu: kết quả cần đạt, phạm vi file, tiêu chí nghiệm thu, phụ thuộc và hợp đồng (nếu có), cùng phần ngoài phạm vi.
+- Tiết kiệm hạn mức: tuân theo mục "Tiết kiệm tài nguyên" trong `.agent/agent/README.md` mục 4 (tự làm việc nhỏ, tối đa 2 agent song song, không resume agent ngữ cảnh lớn).

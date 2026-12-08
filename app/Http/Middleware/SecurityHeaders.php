@@ -29,19 +29,19 @@ class SecurityHeaders
 
     /**
      * CSP for the admin panel. External hosts are exactly the ones referenced by
-     * resources/views/admin (toastr on cdn.bootcss.com, clipboard.js on
+     * resources/views/admin (toastr on, clipboard.js on
      * cdnjs.cloudflare.com, bootstrap/sweetalert2 on cdn.jsdelivr.net, images on
      * storage.googleapis.com and www.google.com). Admin views still use inline
      * <script>/<style> blocks, hence 'unsafe-inline' until they move to nonces.
      */
     protected function contentSecurityPolicy(): string
     {
-        $scriptHosts = 'https://cdnjs.cloudflare.com https://cdn.jsdelivr.net cdn.bootcss.com';
+        $scriptHosts = 'https://cdnjs.cloudflare.com https://cdn.jsdelivr.net';
 
         return implode('; ', [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' {$scriptHosts}",
-            "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net cdn.bootcss.com",
+            "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
             "img-src 'self' data: blob: https://storage.googleapis.com https://www.google.com",
             "font-src 'self' data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
             "connect-src 'self'",

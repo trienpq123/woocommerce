@@ -1,7 +1,7 @@
 ---
 name: designer
 description: "Thiết kế UX/UI và luồng màn hình cho storefront/admin: trạng thái, responsive, accessibility."
-model: sonnet
+model: haiku
 tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch
 ---
 

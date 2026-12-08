@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ajax;
 
 use App\Enums\CouponType;
 use App\Http\Controllers\Controller;
+use App\Models\Coupon;
 use App\Services\Users\CartService;
 use App\Services\Users\CouponService;
 use Illuminate\Http\JsonResponse;
@@ -45,8 +46,12 @@ class CouponController extends Controller
             'type' => $result['type'],
         ]]);
 
+        $shippingFee = $isFreeShip ? 0 : Coupon::FLAT_SHIPPING_FEE;
+
         return response()->json([
             'success' => true,
+            'shipping_fee' => $shippingFee,
+            'total' => max(0, $subtotal - $discount + $shippingFee),
             'message' => $message,
             'discount' => $discount,
             'type' => $result['type'],
