@@ -30,33 +30,38 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_users_can_authenticate_using_the_login_screen(): void
+    /**
+     * Hợp đồng T01: login storefront là POST /login (loginPost), field email_phone.
+     *
+     * @see T01 ARCH-17
+     */
+    public function test_storefront_login_screen_can_be_rendered(): void
+    {
+        $this->get(route('login'))->assertStatus(200);
+    }
+
+    public function test_users_can_authenticate_with_email_on_storefront(): void
     {
         $user = User::factory()->create([
-            'email' => 't.code@gmail.com',
-            'password' => 'password',
-            'role' => RoleStatus::ADMIN->value,
+            'email' => 'customer@example.com',
+            'role' => RoleStatus::CUSTOMER->value,
         ]);
 
-        try {
-            $response = $this->post('/login', [
-                'email' => $user->email,
-                'password' => 'password',
-            ]);
-            $this->assertAuthenticated();
-        } catch (\Throwable $th) {
-            $this->assertTrue(false, $th->getMessage());
-        }
+        $response = $this->post(route('loginPost'), [
+            'email_phone' => $user->email,
+            'password' => 'password',
+        ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('index'));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => RoleStatus::CUSTOMER->value]);
 
-        $this->post('/login', [
-            'email' => $user->email,
+        $this->post(route('loginPost'), [
+            'email_phone' => $user->email,
             'password' => 'wrong-password',
         ]);
 
@@ -87,11 +92,11 @@ class AuthenticationTest extends TestCase
 
     public function test_users_can_logout(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => RoleStatus::CUSTOMER->value]);
 
-        $response = $this->actingAs($user)->post('/logout');
+        $response = $this->actingAs($user)->get(route('logout'));
 
         $this->assertGuest();
-        $response->assertRedirect('/');
+        $response->assertRedirect(route('index'));
     }
 }

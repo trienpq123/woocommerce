@@ -82,4 +82,91 @@ class CheckoutServiceTest extends TestCase
 
         $this->checkoutService->createOrder($orderData);
     }
+
+    /**
+     * COV-07: lỗi giữa chừng khi checkout phải rollback toàn bộ
+     * (đơn, chi tiết đơn, tồn kho đã trừ, coupon usage, used_count).
+     *
+     * @see T03 ARCH-02, ARCH-04
+     */
+    public function test_create_order_rollback_khi_loi_giua_chung(): void
+    {
+        $user = \App\Models\User::factory()->create();
+        $this->actingAs($user);
+
+        $p1 = \App\Models\Product::factory()->create(['price' => 100000, 'sale_price' => 0, 'stock_quantity' => 5]);
+        $p2 = \App\Models\Product::factory()->create(['price' => 50000, 'sale_price' => 0, 'stock_quantity' => 5]);
+        $coupon = \App\Models\Coupon::factory()->active()->percent(10)->create();
+
+        // Lần trừ kho thứ nhất chạy thật, lần thứ hai ném lỗi
+        $productService = \Mockery::mock(\App\Services\Users\ProductService::class)->makePartial();
+        $productService->shouldReceive('decrementStock')->once()->ordered()->passthru();
+        $productService->shouldReceive('decrementStock')->once()->ordered()
+            ->andThrow(new \RuntimeException('Mô phỏng lỗi giữa chừng'));
+
+        $service = new CheckoutService(
+            new \App\Repositories\Users\OrderRepository,
+            new CouponService,
+            $productService
+        );
+
+        Session::put('applied_coupon', ['code' => $coupon->code, 'id' => $coupon->id]);
+
+        try {
+            $service->createOrder([
+                'full_name' => 'Rollback',
+                'email_address' => 'rb@example.com',
+                'phone_number' => '0900000000',
+                'address' => '1 Test',
+                'total_amount' => 150000,
+                'payment_method' => PaymentMethod::COD->value,
+                'carts' => [
+                    ['product_id' => $p1->id, 'price' => 100000, 'quantity' => 2],
+                    ['product_id' => $p2->id, 'price' => 50000, 'quantity' => 1],
+                ],
+            ]);
+            $this->fail('Phải ném exception');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Mô phỏng lỗi giữa chừng', $e->getMessage());
+        }
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('order_details', 0);
+        $this->assertDatabaseCount('coupon_usages', 0);
+        $this->assertSame(0, (int) $coupon->fresh()->used_count);
+        $this->assertSame(5, (int) $p1->fresh()->stock_quantity);
+        $this->assertSame(5, (int) $p2->fresh()->stock_quantity);
+    }
+
+    /**
+     * COV-07: một dòng hết hàng thì cả đơn không được tạo, dòng còn lại không bị trừ kho.
+     *
+     * @see T03 ARCH-02
+     */
+    public function test_create_order_tu_choi_toan_bo_khi_mot_dong_vuot_ton_kho(): void
+    {
+        $this->actingAs(\App\Models\User::factory()->create());
+
+        $ok = \App\Models\Product::factory()->create(['price' => 100000, 'sale_price' => 0, 'stock_quantity' => 5]);
+        $low = \App\Models\Product::factory()->create(['price' => 50000, 'sale_price' => 0, 'stock_quantity' => 1]);
+
+        $service = app(CheckoutService::class);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        try {
+            $service->createOrder([
+                'full_name' => 'X', 'email_address' => 'x@example.com', 'phone_number' => '0900000000',
+                'address' => '1 Test', 'total_amount' => 200000, 'payment_method' => PaymentMethod::COD->value,
+                'carts' => [
+                    ['product_id' => $ok->id, 'price' => 100000, 'quantity' => 1],
+                    ['product_id' => $low->id, 'price' => 50000, 'quantity' => 3],
+                ],
+            ]);
+        } finally {
+            $this->assertDatabaseCount('orders', 0);
+            $this->assertSame(5, (int) $ok->fresh()->stock_quantity);
+            $this->assertSame(1, (int) $low->fresh()->stock_quantity);
+        }
+    }
 }
