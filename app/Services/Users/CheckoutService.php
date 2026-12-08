@@ -2,8 +2,10 @@
 
 namespace App\Services\Users;
 
+use App\Enums\CouponType;
 use App\Enums\PaymentStatus;
 use App\Models\AdminNotification;
+use App\Models\Coupon;
 use App\Models\Orders;
 use App\Notifications\OrderConfirmation;
 use App\Repositories\Users\Contracts\OrdersRepositoryInterface;
@@ -54,7 +56,7 @@ class CheckoutService
                 }
             }
 
-            $shippingFee = ($couponType === 'free_ship') ? 0 : 30000;
+            $shippingFee = ($couponType === CouponType::FREE_SHIP) ? 0 : Coupon::FLAT_SHIPPING_FEE;
             $total = $data['total_amount'] - $discountAmount + $shippingFee;
             $validatedCartItems = $this->validateCartItems($data['carts']);
 

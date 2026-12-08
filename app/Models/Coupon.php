@@ -12,6 +12,11 @@ class Coupon extends Model
 {
     use SoftDeletes, HasFactory;
 
+    /**
+     * Flat shipping fee (VND). Shared by checkout and the free_ship coupon value.
+     */
+    public const FLAT_SHIPPING_FEE = 30000;
+
     protected $fillable = [
         'code',
         'type',
@@ -137,13 +142,13 @@ class Coupon extends Model
         }
 
         $discount = match ($this->type) {
-            'percent' => $applicableSubtotal * ($this->value / 100),
-            'fixed' => (float) $this->value,
-            'free_ship' => 30000,
+            CouponType::PERCENT => $applicableSubtotal * ((float) $this->value / 100),
+            CouponType::FIXED => min((float) $this->value, $applicableSubtotal),
+            CouponType::FREE_SHIP => (float) self::FLAT_SHIPPING_FEE,
             default => 0,
         };
 
-        if ($this->max_discount && $discount > $this->max_discount) {
+        if ($this->max_discount > 0 && $discount > $this->max_discount) {
             $discount = (float) $this->max_discount;
         }
 

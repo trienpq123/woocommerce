@@ -67,6 +67,6 @@ class CouponService
 
     public function subtotalMinNotMet(Coupon $coupon, float $subtotal): bool
     {
-        return $coupon->subtotal_min && $subtotal < $coupon->subtotal_min;
+        return $coupon->min_order_amount > 0 && $subtotal < (float) $coupon->min_order_amount;
     }
 }
