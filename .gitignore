@@ -32,3 +32,7 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# AI agent
+/.claude/worktrees/
+/.claude/settings.local.json
