@@ -245,6 +245,21 @@ class AdminAuthTest extends TestCase
             ->assertSessionHasErrors('recovery_code');
     }
 
+    public function test_migration_hashes_legacy_plaintext_codes(): void
+    {
+        [$admin] = $this->makeAdminWith2fa();
+        $alreadyHashed = Hash::make('keepme1234');
+        $admin->forceFill(['two_factor_recovery_codes' => json_encode(['legacy12345', $alreadyHashed])])->save();
+
+        (require database_path('migrations/2026_12_08_100001_hash_two_factor_recovery_codes.php'))->up();
+
+        $stored = json_decode($admin->fresh()->two_factor_recovery_codes, true);
+        $this->assertNotContains('legacy12345', $stored);
+        $this->assertTrue(Hash::check('legacy12345', $stored[0]));
+        $this->assertSame($alreadyHashed, $stored[1]);
+        $this->assertTrue($admin->fresh()->validateRecoveryCode('legacy12345'));
+    }
+
     public function test_recovery_requires_admin_session(): void
     {
         $customer = $this->makeUser(RoleStatus::CUSTOMER->value);
