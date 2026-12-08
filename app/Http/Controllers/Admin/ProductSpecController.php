@@ -6,6 +6,7 @@ use App\Core\FieldRegistry\FieldManager;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\DataSync\SpecImporter;
+use App\Services\Security\UnsafeUrlException;
 use Illuminate\Http\Request;
 
 class ProductSpecController extends Controller
@@ -27,10 +28,18 @@ class ProductSpecController extends Controller
     /** Crawl specs từ URL CellphoneS */
     public function crawl(Request $request, string $uuid)
     {
-        $request->validate(['crawl_url' => 'required|url']);
+        $request->validate(['crawl_url' => ['required', 'string', 'max:2048', 'url:https']]);
 
         $product = Product::where('uuid', $uuid)->firstOrFail();
-        $records = $this->importer->importFromUrl($product, $request->input('crawl_url'));
+
+        try {
+            $records = $this->importer->importFromUrl($product, $request->input('crawl_url'));
+        } catch (UnsafeUrlException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'URL không được phép: '.$e->getMessage(),
+            ], 422);
+        }
 
         if (empty($records)) {
             return response()->json([

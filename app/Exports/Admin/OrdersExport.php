@@ -9,31 +9,35 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class OrdersExport implements FromQuery, WithHeadings, WithMapping
 {
+    /** Filters accepted by the export; anything else is dropped. */
+    public const ALLOWED_FILTERS = ['status', 'date_from', 'date_to'];
+
     protected array $filters;
 
     public function __construct(array $filters = [])
     {
-        $this->filters = $filters;
+        $this->filters = array_intersect_key($filters, array_flip(self::ALLOWED_FILTERS));
+    }
+
+    public function filters(): array
+    {
+        return $this->filters;
     }
 
     public function query()
     {
         $query = Orders::query();
 
-        if (! empty($this->filters['user_id'])) {
-            $query->where('user_id', $this->filters['user_id']);
+        if (isset($this->filters['status']) && $this->filters['status'] !== '') {
+            $query->where('status', (int) $this->filters['status']);
         }
 
-        if (! empty($this->filters['status'])) {
-            $query->where('status', $this->filters['status']);
+        if (! empty($this->filters['date_from'])) {
+            $query->whereDate('created_at', '>=', $this->filters['date_from']);
         }
 
-        if (! empty($this->filters['start_date'])) {
-            $query->where('created_at', '>=', $this->filters['start_date']);
-        }
-
-        if (! empty($this->filters['end_date'])) {
-            $query->where('created_at', '<=', $this->filters['end_date']);
+        if (! empty($this->filters['date_to'])) {
+            $query->whereDate('created_at', '<=', $this->filters['date_to']);
         }
 
         return $query->orderBy('created_at', 'desc');

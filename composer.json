@@ -28,7 +28,8 @@
         "spatie/laravel-activitylog": "^4.10",
         "spatie/laravel-medialibrary": "^11.21",
         "spatie/laravel-permission": "^6.15",
-        "spatie/laravel-sitemap": "^8.0"
+        "spatie/laravel-sitemap": "^8.0",
+        "stevebauman/purify": "^6.3"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.16",

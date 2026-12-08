@@ -28,7 +28,7 @@ class ArticleRequest extends FormRequest
             'title' => ['required', 'string'],
             'slug' => ['nullable', 'string'],
             'content' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webm'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'extensions:jpg,jpeg,png,webp,gif', 'max:4096'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'meta_title' => ['nullable', 'string'],
             'meta_description' => ['nullable', 'string'],
