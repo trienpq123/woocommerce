@@ -12,6 +12,7 @@ use Tests\TestCase;
  * COV-06: tồn kho không âm, không bán quá số lượng.
  *
  * @see T03 ARCH-02, SEC-11 (khóa dòng + decrement có điều kiện)
+ * Race song song thật: xem CheckoutRaceMysqlTest (group mysql).
  */
 class CheckoutConcurrencyTest extends TestCase
 {
@@ -41,21 +42,5 @@ class CheckoutConcurrencyTest extends TestCase
 
         $this->assertSame(0, Orders::count());
         $this->assertSame(2, (int) $product->fresh()->stock_quantity);
-    }
-
-    /**
-     * Race thật (nhiều process cùng checkout kho = 1) cần MySQL và dữ liệu đã commit,
-     * nên không chạy được trong SQLite in-memory/RefreshDatabase. Giữ chỗ để T03/devops hoàn thiện
-     * (DatabaseTruncation + Symfony Process song song). Chưa được kiểm chứng.
-     *
-     * @group mysql
-     */
-    public function test_parallel_checkout_never_oversells_on_mysql(): void
-    {
-        if (config('database.default') !== 'mysql') {
-            $this->markTestSkipped('Cần DB_CONNECTION=mysql để kiểm tra đồng thời thật.');
-        }
-
-        $this->markTestIncomplete('Chưa viết phần chạy song song nhiều process; xem bàn giao T04.');
     }
 }
