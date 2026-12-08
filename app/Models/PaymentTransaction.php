@@ -6,6 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class PaymentTransaction extends Model
 {
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_PAID = 'paid';
+
+    public const STATUS_FAILED = 'failed';
+
+    /** Gateway reported a successful payment for an order that is no longer awaiting payment. */
+    public const STATUS_NEEDS_REFUND = 'needs_refund';
+
     protected $fillable = [
         'order_id',
         'gateway',
@@ -30,7 +39,18 @@ class PaymentTransaction extends Model
     }
 
     // Helpers
-    public function isPaid(): bool   { return $this->status === 'paid'; }
-    public function isPending(): bool { return $this->status === 'pending'; }
-    public function isFailed(): bool  { return $this->status === 'failed'; }
+    public function isPaid(): bool
+    {
+        return $this->status === self::STATUS_PAID;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isFailed(): bool
+    {
+        return $this->status === self::STATUS_FAILED;
+    }
 }

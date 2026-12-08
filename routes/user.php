@@ -49,9 +49,9 @@ Route::get('/order/{id}', [OrderController::class, 'show'])->name('order.show');
 
 // Payment page (auth required)
 Route::middleware('auth')->group(function () {
-    Route::get('/payment/{id}', [PaymentController::class, 'index'])->name('payment.index');
-    Route::post('/payment/{id}', [PaymentController::class, 'submit'])->name('payment.submit');
-    Route::get('/payment/{id}/bank-transfer', [PaymentController::class, 'bankTransfer'])->name('payment.bank.info');
+    Route::get('/payment/{id}', [PaymentController::class, 'index'])->whereNumber('id')->name('payment.index');
+    Route::post('/payment/{id}', [PaymentController::class, 'submit'])->whereNumber('id')->name('payment.submit');
+    Route::get('/payment/{id}/bank-transfer', [PaymentController::class, 'bankTransfer'])->whereNumber('id')->name('payment.bank.info');
 
     Route::prefix('mypage')->group(function () {
         Route::prefix('invoice')->group(function () {
@@ -60,18 +60,24 @@ Route::middleware('auth')->group(function () {
         });
     });
 
-    // Payment callbacks (no auth - external callbacks)
-    Route::get('/payment/success/{id}', [PaymentController::class, 'success'])->name('payment.success');
-    Route::get('/payment/fail/{id}', [PaymentController::class, 'fail'])->name('payment.fail');
+    // Customer abandons the payment: cancels only the own, still unpaid order.
+    Route::get('/payment/fail/{id}', [PaymentController::class, 'fail'])->whereNumber('id')->name('payment.fail');
+
+    // MoMo status polling: owner only, throttled.
+    Route::get('/payment/momo/status/{orderNumber}', [PaymentController::class, 'momoStatus'])
+        ->middleware('throttle:30,1')
+        ->name('payment.momo.status');
 });
 
-// MoMo callbacks
-Route::get('/payment/momo/status/{uuid}', [PaymentController::class, 'momoStatus'])->name('payment.momo.status');
+// Gateway return URLs: no auth (the session may expire at the gateway). They verify the
+// signature and order owner and only display the result; the IPN confirms the payment.
+Route::get('/payment/success/{id}', [PaymentController::class, 'success'])->whereNumber('id')->name('payment.success');
 Route::get('/payment/momo/return', [PaymentController::class, 'momoReturn'])->name('payment.momo.return');
-Route::post('/payment/momo/ipn', [PaymentController::class, 'momoIpn'])->name('payment.momo.ipn');
 
-// VNPay callbacks
-Route::post('/payment/vnpay/ipn', [PaymentController::class, 'vnpayIpn'])->name('payment.vnpay.ipn');
+// Server to server IPN (CSRF excluded in bootstrap/app.php)
+Route::post('/payment/momo/ipn', [PaymentController::class, 'momoIpn'])->name('payment.momo.ipn');
+Route::match(['get', 'post'], '/payment/vnpay/ipn', [PaymentController::class, 'vnpayIpn'])->name('payment.vnpay.ipn');
+
 Route::get('/search', [SearchController::class, 'index'])->name('search');
 
 Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])
@@ -115,6 +121,6 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/order-history', [OrderController::class, 'index'])->name('order.history');
 });

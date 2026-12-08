@@ -2,11 +2,10 @@
 
 namespace App\Services\Payment;
 
-use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
 use App\Models\Orders;
 use App\Models\PaymentTransaction;
 use App\Services\Payment\Contract\PaymentInterface;
+use App\Services\Payment\Exceptions\PaymentConfigurationException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -26,12 +25,25 @@ class MoMoService implements PaymentInterface
 
     public function __construct()
     {
-        $this->partnerCode = config('payment.momo.partner_code', 'MOMO');
-        $this->accessKey = config('payment.momo.access_key', 'F8BBA842ECF85');
-        $this->secretKey = config('payment.momo.secret_key', 'K951B6PE1waDMi640xX08PD3vg6EkVlz');
-        $this->endpoint = config('payment.momo.endpoint', 'https://test-payment.momo.vn/v2/gateway/api/create');
-        $this->redirectUrl = config('payment.momo.redirect_url', url('/payment/momo/return'));
-        $this->ipnUrl = config('payment.momo.ipn_url', url('/payment/momo/ipn'));
+        // No hardcoded fallback credentials: an empty value fails loudly in assertConfigured().
+        $this->partnerCode = (string) config('payment.momo.partner_code', '');
+        $this->accessKey = (string) config('payment.momo.access_key', '');
+        $this->secretKey = (string) config('payment.momo.secret_key', '');
+        $this->endpoint = (string) config('payment.momo.endpoint', 'https://test-payment.momo.vn/v2/gateway/api/create');
+        $this->redirectUrl = (string) (config('payment.momo.redirect_url') ?: url('/payment/momo/return'));
+        $this->ipnUrl = (string) (config('payment.momo.ipn_url') ?: url('/payment/momo/ipn'));
+    }
+
+    /**
+     * @throws PaymentConfigurationException when a credential is empty (an empty HMAC key makes signatures forgeable)
+     */
+    private function assertConfigured(): void
+    {
+        foreach (['partner_code' => $this->partnerCode, 'access_key' => $this->accessKey, 'secret_key' => $this->secretKey] as $key => $value) {
+            if (trim($value) === '') {
+                throw PaymentConfigurationException::missing('momo', $key);
+            }
+        }
     }
 
     /**
@@ -39,8 +51,10 @@ class MoMoService implements PaymentInterface
      */
     public function buildPaymentUrl(Orders $order): string
     {
+        $this->assertConfigured();
+
         $requestId = $order->order_number.'_'.time();
-        $amount = (int) $order->total;
+        $amount = $order->payableAmount();
         $orderInfo = 'Thanh toan don hang #'.strtoupper(substr($order->order_number, 0, 8));
 
         $rawHash = implode('&', [
@@ -113,6 +127,13 @@ class MoMoService implements PaymentInterface
      */
     public function verifySignature(array $data): bool
     {
+        $this->assertConfigured();
+
+        $received = $data['signature'] ?? '';
+        if (! is_string($received) || $received === '') {
+            return false;
+        }
+
         $rawHash = implode('&', [
             'accessKey='.$this->accessKey,
             'amount='.($data['amount'] ?? ''),
@@ -130,57 +151,70 @@ class MoMoService implements PaymentInterface
         ]);
 
         $expected = hash_hmac('sha256', $rawHash, $this->secretKey);
-        $received = $data['signature'] ?? '';
 
         return hash_equals($expected, $received);
     }
 
     /**
-     * Xử lý thanh toán IPN (chạy trong queue)
+     * Handle a MoMo IPN request end to end (signature, order lookup, state transition).
+     *
+     * @return array{0:int, 1:string} [HTTP status, message]
+     */
+    public function handleIpn(array $data): array
+    {
+        try {
+            if (! $this->verifySignature($data)) {
+                Log::warning('[MoMo IPN] Invalid signature', ['orderId' => $data['orderId'] ?? '']);
+
+                return [400, 'Invalid signature'];
+            }
+        } catch (PaymentConfigurationException $e) {
+            Log::critical('[MoMo IPN] '.$e->getMessage());
+
+            return [400, 'Gateway not configured'];
+        }
+
+        $order = Orders::query()->where('order_number', (string) ($data['orderId'] ?? ''))->first();
+
+        if (! $order) {
+            Log::warning('[MoMo IPN] Order not found', ['orderId' => $data['orderId'] ?? '']);
+
+            return [400, 'Order not found'];
+        }
+
+        return match ($this->applyIpn($order, $data, 'ipn')) {
+            PaymentStateResult::PAID, PaymentStateResult::FAILED => [200, 'OK'],
+            PaymentStateResult::AMOUNT_MISMATCH => [400, 'Invalid amount'],
+            PaymentStateResult::ORDER_NOT_FOUND => [400, 'Order not found'],
+            default => [200, 'Already processed'],
+        };
+    }
+
+    /**
+     * Apply an already verified MoMo result (IPN, return or query) to the order.
+     */
+    public function applyIpn(Orders $order, array $data, string $type = 'ipn'): PaymentStateResult
+    {
+        $state = app(PaymentStateService::class);
+        $resultCode = (int) ($data['resultCode'] ?? -1);
+        $txnId = isset($data['transId']) ? (string) $data['transId'] : null;
+        $amount = (int) ($data['amount'] ?? 0);
+
+        $result = $resultCode === 0
+            ? $state->markPaid($order, 'momo', $txnId, $amount, $data, $type)
+            : $state->markFailed($order, 'momo', $txnId, $amount, $data, (string) $resultCode, $data['message'] ?? null, $type);
+
+        Log::info('[MoMo] Callback applied', ['order' => $order->id, 'type' => $type, 'resultCode' => $resultCode, 'result' => $result->value]);
+
+        return $result;
+    }
+
+    /**
+     * Interface entry point used by ProcessIPNJob; the signature must already be verified.
      */
     public function processIpnPayment(Orders $order, array $data): void
     {
-        $resultCode = (int) ($data['resultCode'] ?? -1);
-        $isPaid = $resultCode === 0;
-        $txStatus = $isPaid ? 'paid' : 'failed';
-
-        // Kiểm tra đã xử lý chưa (idempotency)
-        $alreadyPaid = $order->paymentTransactions()
-            ->where('gateway', 'momo')
-            ->where('status', 'paid')
-            ->exists();
-
-        if ($alreadyPaid) {
-            Log::info('[MoMo] IPN already processed', ['order' => $order->id]);
-
-            return;
-        }
-
-        // Lưu transaction
-        PaymentTransaction::create([
-            'order_id' => $order->id,
-            'gateway' => 'momo',
-            'gateway_transaction_id' => $data['transId'] ?? null,
-            'request_id' => $data['requestId'] ?? null,
-            'amount' => $data['amount'] ?? 0,
-            'status' => $txStatus,
-            'result_code' => $resultCode,
-            'message' => $data['message'] ?? null,
-            'raw_response' => $data,
-            'type' => 'ipn',
-        ]);
-
-        // Update order
-        $order->update([
-            'payment_status' => $isPaid ? PaymentStatus::CONFIRM->value : PaymentStatus::CANCELLED->value,
-            'status' => $isPaid ? OrderStatus::PROCESS->value : OrderStatus::CANCEL->value,
-        ]);
-
-        Log::info('[MoMo] IPN processed', [
-            'order' => $order->id,
-            'status' => $txStatus,
-            'resultCode' => $resultCode,
-        ]);
+        $this->applyIpn($order, $data, 'ipn');
     }
 
     /**
@@ -188,6 +222,8 @@ class MoMoService implements PaymentInterface
      */
     public function queryTransaction(Orders $order): array
     {
+        $this->assertConfigured();
+
         $requestId = $order->order_number.'_query_'.time();
 
         $rawHash = implode('&', [

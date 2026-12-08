@@ -2,28 +2,29 @@
 
 namespace App\Http\Controllers\Users;
 
-use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
-use App\Factories\PaymentGateFactory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\Payments\StoreRequest;
-use App\Jobs\ProcessIPNJob;
 use App\Models\Orders;
-use App\Models\PaymentTransaction;
+use App\Services\Payment\Exceptions\PaymentConfigurationException;
 use App\Services\Payment\MoMoService;
 use App\Services\Payment\PaymentService;
 use App\Services\Payment\VNPayService;
+use App\Services\Users\OrderCancellationService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
     public function __construct(
         protected PaymentService $paymentService,
-        protected PaymentGateFactory $paymentGateFactory,
         protected MoMoService $momoService,
         protected VNPayService $vnPayService,
+        protected OrderCancellationService $cancellation,
     ) {}
 
     /**
@@ -118,290 +119,188 @@ class PaymentController extends Controller
     }
 
     /**
-     * MoMo IPN — verify signature, dispatch job, return 200 ngay
+     * MoMo IPN (POST). The only place, together with the VNPay IPN, that confirms a payment.
      */
-    public function momoIpn(Request $request)
+    public function momoIpn(Request $request): JsonResponse
     {
-        $data = $request->all();
+        [$status, $message] = $this->momoService->handleIpn($request->all());
 
-        // find order
-        $order = Orders::where('order_number', $data['orderId'] ?? '')->first();
-
-        if (! $order) {
-            Log::warning('[MoMo IPN] Order not found', ['orderId' => $data['orderId'] ?? '']);
-
-            return response()->json(['message' => 'Order not found'], 400);
-        }
-
-        // Verify signature
-        if (! $this->momoService->verifySignature($data)) {
-            Log::warning('[MoMo IPN] Invalid signature', ['order' => $order->id]);
-
-            return response()->json(['message' => 'Invalid signature'], 400);
-        }
-
-        // Idempotency check
-        $alreadyPaid = $order->paymentTransactions()
-            ->where('gateway', 'momo')
-            ->where('status', 'paid')
-            ->exists();
-
-        if ($alreadyPaid) {
-            return response()->json(['message' => 'Already processed'], 200);
-        }
-
-        // Dispatch job
-        ProcessIPNJob::dispatch($order->id, 'momo', $data);
-
-        return response()->json(['message' => 'OK'], 200);
+        return response()->json(['message' => $message], $status);
     }
 
     /**
-     * VNPay IPN
+     * VNPay IPN (GET per VNPay spec; POST kept for compatibility).
      */
-    public function vnpayIpn(Request $request)
+    public function vnpayIpn(Request $request): JsonResponse
     {
-        $data = $request->all();
-
-        if (! $this->vnPayService->verifySignature($data)) {
-            return response()->json(['RspCode' => '97', 'Message' => 'Invalid signature'], 200);
-        }
-
-        $txnRef = $data['vnp_TxnRef'] ?? '';
-        $orderId = $this->vnPayService->parseOrderId($txnRef);
-
-        if (! $orderId) {
-            return response()->json(['RspCode' => '01', 'Message' => 'Order not found'], 200);
-        }
-
-        $order = Orders::find($orderId);
-        if (! $order) {
-            return response()->json(['RspCode' => '01', 'Message' => 'Order not found'], 200);
-        }
-
-        // Idempotency check
-        if ($order->payment_status === PaymentStatus::CONFIRM) {
-            return response()->json(['RspCode' => '02', 'Message' => 'Already confirmed'], 200);
-        }
-
-        // Dispatch job
-        ProcessIPNJob::dispatch($order->id, 'vnpay', $data);
-
-        return response()->json(['RspCode' => '00', 'Message' => 'Confirm success'], 200);
+        return response()->json($this->vnPayService->handleIpn($request->all()));
     }
 
     /**
-     * MoMo return URL
+     * MoMo return URL: verifies the signature and the order owner, then only displays the result.
      */
-    public function momoReturn(Request $request)
+    public function momoReturn(Request $request): RedirectResponse
     {
-        try {
-            $data = $request->all();
-            $orderNumber = $data['orderId'] ?? '';
-            $resultCode = (int) ($data['resultCode'] ?? -1);
+        $data = $request->query();
+        $order = Orders::query()->where('order_number', (string) ($data['orderId'] ?? ''))->first();
 
-            $order = Orders::where('order_number', $orderNumber)->first();
-
-            if (! $order) {
-                return redirect()->route('index')->with('error', 'Không tìm thấy đơn hàng.');
-            }
-
-            if ($resultCode === 0) {
-                return redirect()->route('order.success', $order->id)
-                    ->with('success', 'Thanh toán MoMo thành công!');
-            }
-
-            // Thất bại
-            $order->update([
-                'payment_status' => PaymentStatus::CANCELLED->value,
-                'status' => OrderStatus::CANCEL->value,
-            ]);
-
-            PaymentTransaction::create([
-                'order_id' => $order->id,
-                'gateway' => 'momo',
-                'gateway_transaction_id' => $data['transId'] ?? null,
-                'request_id' => $data['requestId'] ?? null,
-                'amount' => $data['amount'] ?? $order->total,
-                'status' => 'failed',
-                'result_code' => $resultCode,
-                'message' => $data['message'] ?? 'Payment failed',
-                'raw_response' => $data,
-                'type' => 'return',
-            ]);
-
-            return redirect()->route('order.show', $order->id)
-                ->with('error', 'Thanh toán MoMo thất bại. Vui lòng thử lại.');
-        } catch (\Exception $e) {
-            return redirect()->route('order.show', $order->id)
-                ->with('error', 'Có lỗi xảy ra. Vui lòng thử lại.');
+        if (! $order || ! $this->isVerified(fn () => $this->momoService->verifySignature($data))) {
+            return redirect()->route('index')->with('error', 'Thông tin thanh toán không hợp lệ.');
         }
+
+        if (! $this->isViewableByCurrentUser($order)) {
+            return redirect()->route('index')->with('error', 'Không tìm thấy đơn hàng.');
+        }
+
+        return $this->showPaymentResult(
+            $order,
+            (int) ($data['resultCode'] ?? -1) === 0,
+            fn () => $this->momoService->applyIpn($order, $data, 'return'),
+        );
     }
 
     /**
-     * MoMo status polling — AJAX
+     * MoMo status polling (AJAX, owner only, throttled).
+     * Reads the state written by the IPN; asks MoMo only when confirm_on_return is enabled, at most every 15s.
      */
-    public function momoStatus(Request $request, string $uuid)
+    public function momoStatus(string $orderNumber): JsonResponse
     {
-        $order = Orders::where('uuid', $uuid)
-            ->orWhere('order_number', $uuid)
+        $order = Orders::query()
+            ->where('order_number', $orderNumber)
+            ->where('user_id', auth()->id())
             ->firstOrFail();
 
-        // Check IPN đã xử lý chưa
-        $paidTx = $order->paymentTransactions()
-            ->where('gateway', 'momo')
-            ->where('status', 'paid')
-            ->first();
-
-        if ($paidTx) {
-            return response()->json([
-                'status' => 'paid',
-                'redirect_url' => route('order.success', $order->id),
-            ]);
+        if ($this->isPaid($order)) {
+            return response()->json(['status' => 'paid', 'redirect_url' => route('order.success', $order->id)]);
         }
 
-        $failedTx = $order->paymentTransactions()
-            ->where('gateway', 'momo')
-            ->where('status', 'failed')
-            ->where('type', 'ipn')
-            ->first();
-
-        if ($failedTx) {
+        if (! $order->isAwaitingPayment()) {
             return response()->json(['status' => 'failed']);
         }
 
-        // Query trực tiếp MoMo (fallback)
-        try {
-            $result = $this->momoService->queryTransaction($order);
-            $resultCode = (int) ($result['resultCode'] ?? -1);
+        if (config('payment.confirm_on_return')) {
+            try {
+                $result = Cache::remember(
+                    'payment:momo:query:'.$order->id,
+                    now()->addSeconds(15),
+                    fn () => $this->momoService->queryTransaction($order),
+                );
 
-            if ($resultCode === 0) {
-                PaymentTransaction::create([
-                    'order_id' => $order->id,
-                    'gateway' => 'momo',
-                    'gateway_transaction_id' => $result['transId'] ?? null,
-                    'amount' => $result['amount'] ?? $order->total,
-                    'status' => 'paid',
-                    'result_code' => $resultCode,
-                    'message' => $result['message'] ?? null,
-                    'raw_response' => $result,
-                    'type' => 'query',
-                ]);
+                if ((int) ($result['resultCode'] ?? -1) === 0) {
+                    $this->momoService->applyIpn($order, $result, 'query');
 
-                $order->update([
-                    'payment_status' => PaymentStatus::CONFIRM->value,
-                    'status' => OrderStatus::PROCESS->value,
-                ]);
-
-                return response()->json([
-                    'status' => 'paid',
-                    'redirect_url' => route('order.success', $order->id),
-                ]);
+                    if ($this->isPaid($order)) {
+                        return response()->json(['status' => 'paid', 'redirect_url' => route('order.success', $order->id)]);
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::error('[MoMo] Query exception: '.$e->getMessage());
             }
-
-            if (in_array($resultCode, [1006, 1002, 1003])) {
-                return response()->json(['status' => 'failed']);
-            }
-        } catch (\Throwable $e) {
-            Log::error('[MoMo] Query exception: '.$e->getMessage());
         }
 
         return response()->json(['status' => 'pending']);
     }
 
     /**
-     * VNPay return URL
+     * VNPay return URL: signature + TxnRef of this order + owner, then only displays the result.
      */
-    public function success(Request $request, int $id)
+    public function success(Request $request, int $id): RedirectResponse
     {
         $order = Orders::find($id);
+        $data = $request->query();
+
+        if (! $order || ! $request->has('vnp_ResponseCode')) {
+            return redirect()->route('index')->with('error', 'Không tìm thấy thông tin thanh toán.');
+        }
+
+        if (! $this->isVerified(fn () => $this->vnPayService->verifyReturnFor($order, $data))) {
+            return redirect()->route('index')->with('error', 'Thông tin thanh toán không hợp lệ.');
+        }
+
+        if (! $this->isViewableByCurrentUser($order)) {
+            return redirect()->route('index')->with('error', 'Không tìm thấy đơn hàng.');
+        }
+
+        $gatewaySuccess = ($data['vnp_ResponseCode'] ?? '') === '00'
+            && ($data['vnp_TransactionStatus'] ?? '00') === '00';
+
+        return $this->showPaymentResult(
+            $order,
+            $gatewaySuccess,
+            fn () => $this->vnPayService->applyIpn($order, $data, 'return'),
+        );
+    }
+
+    /**
+     * Customer abandons the payment: cancels the own order if it is still awaiting payment
+     * (stock and coupon restored once).
+     */
+    public function fail(int $id): RedirectResponse
+    {
+        $order = Orders::query()->whereKey($id)->where('user_id', auth()->id())->first();
 
         if (! $order) {
             return redirect()->route('index')->with('error', 'Không tìm thấy đơn hàng.');
         }
 
-        if (! $request->has('vnp_ResponseCode')) {
-            return redirect()->route('order.show', $id)
-                ->with('error', 'Không tìm thấy thông tin trả về.');
-        }
+        $this->cancellation->cancel($order, 'customer abandoned payment');
 
-        $data = $request->all();
-
-        if (! $this->vnPayService->verifySignature($data)) {
-            return redirect()->route('order.show', $id)
-                ->with('error', 'Chữ ký không hợp lệ.');
-        }
-
-        $responseCode = $data['vnp_ResponseCode'] ?? '';
-
-        if ($responseCode !== '00') {
-            $order->update([
-                'payment_status' => PaymentStatus::CANCELLED->value,
-                'status' => OrderStatus::CANCEL->value,
-            ]);
-
-            PaymentTransaction::create([
-                'order_id' => $order->id,
-                'gateway' => 'vnpay',
-                'gateway_transaction_id' => $data['vnp_TransactionNo'] ?? null,
-                'request_id' => $data['vnp_TxnRef'] ?? null,
-                'amount' => (int) ($data['vnp_Amount'] ?? 0) / 100,
-                'status' => 'failed',
-                'result_code' => $responseCode,
-                'message' => 'Thanh toán thất bại',
-                'raw_response' => $data,
-                'type' => 'return',
-            ]);
-
-            return redirect()->route('order.show', $id)
-                ->with('error', 'Thanh toán VNPay thất bại.');
-        }
-
-        // Success
-        $alreadyPaid = $order->paymentTransactions()
-            ->where('gateway', 'vnpay')
-            ->where('status', 'paid')
-            ->exists();
-
-        if (! $alreadyPaid && $order->payment_status->value === PaymentStatus::PROCESS->value) {
-            PaymentTransaction::create([
-                'order_id' => $order->id,
-                'gateway' => 'vnpay',
-                'gateway_transaction_id' => $data['vnp_TransactionNo'] ?? null,
-                'request_id' => $data['vnp_TxnRef'] ?? null,
-                'amount' => (int) ($data['vnp_Amount'] ?? 0) / 100,
-                'status' => 'paid',
-                'result_code' => '00',
-                'message' => 'Thanh toán thành công',
-                'raw_response' => $data,
-                'type' => 'return',
-            ]);
-
-            $order->update([
-                'payment_status' => PaymentStatus::CONFIRM->value,
-                'status' => OrderStatus::PROCESS->value,
-            ]);
-        }
-
-        return redirect()->route('order.success', $id)
-            ->with('success', 'Thanh toán thành công!');
+        return redirect()->route('order.show', $order->id)
+            ->with('error', 'Thanh toán không thành công. Vui lòng thử lại.');
     }
 
     /**
-     * Fail page
+     * Redirect according to the stored order state. The return URL confirms the payment itself only
+     * when payment.confirm_on_return is enabled, and then through the same checks as the IPN.
      */
-    public function fail(int $id)
+    private function showPaymentResult(Orders $order, bool $gatewaySuccess, callable $confirm): RedirectResponse
     {
-        $order = Orders::find($id);
-
-        if ($order && $order->payment_status->value === PaymentStatus::PROCESS->value) {
-            $order->update([
-                'payment_status' => PaymentStatus::CANCELLED->value,
-                'status' => OrderStatus::CANCEL->value,
-            ]);
+        if ($gatewaySuccess && config('payment.confirm_on_return') && $order->isAwaitingPayment()) {
+            $confirm();
         }
 
-        return redirect()->route('order.show', $id)
-            ->with('error', 'Thanh toán không thành công. Vui lòng thử lại.');
+        if ($this->isPaid($order)) {
+            return redirect()->route('order.success', $order->id)->with('success', 'Thanh toán thành công!');
+        }
+
+        if (! $order->isAwaitingPayment()) {
+            return redirect()->route('order.show', $order->id)->with('error', 'Đơn hàng này đã bị hủy.');
+        }
+
+        if ($gatewaySuccess) {
+            return redirect()->route('order.show', $order->id)
+                ->with('success', 'Đã nhận kết quả thanh toán, hệ thống đang chờ cổng thanh toán xác nhận.');
+        }
+
+        return redirect()->route('order.show', $order->id)
+            ->with('error', 'Thanh toán không thành công. Bạn có thể thử thanh toán lại.');
+    }
+
+    private function isPaid(Orders $order): bool
+    {
+        return in_array($order->payment_status, [
+            PaymentStatus::CONFIRM,
+            PaymentStatus::DELIVERING,
+            PaymentStatus::COMPLETE,
+        ], true);
+    }
+
+    /**
+     * Guests may see the result (the session can expire at the gateway); a logged in user only their own order.
+     */
+    private function isViewableByCurrentUser(Orders $order): bool
+    {
+        return ! auth()->check() || (int) $order->user_id === (int) auth()->id();
+    }
+
+    private function isVerified(callable $check): bool
+    {
+        try {
+            return (bool) $check();
+        } catch (PaymentConfigurationException $e) {
+            Log::critical('[Payment] '.$e->getMessage());
+
+            return false;
+        }
     }
 }
