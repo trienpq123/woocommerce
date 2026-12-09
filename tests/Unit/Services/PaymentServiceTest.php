@@ -11,7 +11,7 @@ use App\Services\Payment\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class PaymentServiceUnitTest extends TestCase
+class PaymentServiceTest extends TestCase
 {
     use RefreshDatabase;
 

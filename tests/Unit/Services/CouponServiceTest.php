@@ -230,13 +230,15 @@ class CouponServiceTest extends TestCase
             'used_count' => 0,
         ]);
         $order = \App\Models\Orders::factory()->create();
+        // coupon_usages.user_id has a FK to users (T12), so the user must exist.
+        $user = \App\Models\User::factory()->create();
 
-        $this->couponService->recordUsage($coupon->id, $order->id, 1);
+        $this->couponService->recordUsage($coupon->id, $order->id, $user->id);
 
         $this->assertDatabaseHas('coupon_usages', [
             'coupon_id' => $coupon->id,
             'order_id' => $order->id,
-            'user_id' => 1,
+            'user_id' => $user->id,
         ]);
 
         $coupon->refresh();

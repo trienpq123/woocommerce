@@ -29,12 +29,6 @@ class User extends Authenticatable
         'failed_attempts',
         'last_login_at',
         'last_login_ip',
-        'two_factor_secret',
-        'two_factor_enable',
-        'two_factor_recovery_codes',
-        'two_factor_confirmed',
-        'google2fa_secret',
-
     ];
 
     /**
@@ -46,6 +40,16 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'deleted_at',
+        'session_token',
+        'google2fa_secret',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'two_factor_confirmed',
+        'two_factor_enabled',
+        'failed_attempts',
+        'last_login_ip',
+        'google_id',
+        'facebook_id',
     ];
 
     /**

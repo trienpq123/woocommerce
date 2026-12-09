@@ -14,7 +14,7 @@
     <!-- Responsive datatable examples -->
     <link href="{{asset('admin/assets/plugins/datatables/responsive.bootstrap4.min.css')}}" rel="stylesheet" type="text/css" />
     <!-- toastr -->
-    <link rel="stylesheet" href="http://cdn.bootcss.com/toastr.js/latest/css/toastr.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css">
     {{-- token --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @stack('styles')
@@ -56,7 +56,7 @@
     <script src="{{ asset('admin/assets/js/waves.min.js') }}"></script>
     <script src="{{ asset('admin/assets/js/jquery.slimscroll.min.js') }}"></script>
     <!-- toastr -->
-    <script src="http://cdn.bootcss.com/toastr.js/latest/js/toastr.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
     {!! Toastr::message() !!}
     <script src="{{ asset('admin/assets/plugins/datatables/jquery.dataTables.min.js') }}"></script>
     <script src="{{ asset('admin/assets/plugins/datatables/dataTables.bootstrap4.min.js') }}"></script>

@@ -22,14 +22,20 @@ class OrderController extends Controller
 
     public function success(int $id)
     {
+        if (! auth()->check()) {
+            return redirect()->route('login');
+        }
+
+        // Filtered by owner: another user's order id gives 404.
         $order = $this->orderService->getOrderForUserOrFail($id, auth()->id());
+        $this->authorize('view', $order);
 
         return view('users.pages.order', compact('order'));
     }
 
     public function show(int $id)
     {
-        $order = $this->orderService->getOrderForUserOrFail($id);
+        $order = $this->orderService->getOrderForUserOrFail($id, auth()->id());
         $this->authorize('view', $order);
 
         return view('users.pages.order-detail', compact('order'));

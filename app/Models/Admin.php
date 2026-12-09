@@ -2,17 +2,20 @@
 
 namespace App\Models;
 
-// use App\Scopes\AdminScope;
 use App\Models\Traits\TwoFactorAuthenticatable;
-use Illuminate\Database\Eloquent\Casts\Attribute;
-use Hash;
+use App\Scopes\AdminScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Spatie\Permission\Models\Role;
+use Spatie\Permission\Traits\HasRoles;
 
 class Admin extends Authenticatable
 {
-    use HasFactory, TwoFactorAuthenticatable;
+    use AdminScope, HasFactory, HasRoles, TwoFactorAuthenticatable;
+
+    /**
+     * Spatie roles/permissions for back-office accounts live on the `admin` guard.
+     */
+    protected $guard_name = 'admin';
 
     protected $table = 'users';
 
@@ -39,6 +42,11 @@ class Admin extends Authenticatable
         'password',
         'remember_token',
         'session_token',
+        'google2fa_secret',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'failed_attempts',
+        'last_login_ip',
     ];
 
     public function getNameAttribute()
@@ -46,21 +54,14 @@ class Admin extends Authenticatable
         return "{$this->first_name} {$this->last_name}";
     }
 
-    public function scopeAdmin($scope)
+    /**
+     * Admin and User share the `users` table. Store polymorphic keys (Spatie
+     * model_has_roles / model_has_permissions) under the User class so roles
+     * assigned from the user management screen (App\Models\User) are the same
+     * rows the admin guard reads, and vice versa.
+     */
+    public function getMorphClass()
     {
-        $scope->where('role', 'admin');
-    }
-
-    public function passwordAttribute(): Attribute
-    {
-        return Attribute::make([
-            'get' => fn ($value) => $value,
-            'set' => fn ($value) => Hash::make($value),
-        ]);
-    }
-
-    public function roles()
-    {
-        return $this->belongsTo(Role::class);
+        return (new User)->getMorphClass();
     }
 }

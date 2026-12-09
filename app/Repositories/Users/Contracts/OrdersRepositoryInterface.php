@@ -12,7 +12,10 @@ interface OrdersRepositoryInterface
 
     public function getAll(array $filter = [], ?int $perPage = null): LengthAwarePaginator|Collection;
 
-    public function getOrderIdWithUserId(int $id): Orders;
+    /**
+     * Find an order owned by the given user or throw ModelNotFoundException (404).
+     */
+    public function getOrderIdWithUserId(int $id, int $userId): Orders;
 
     public function update(int $id, array $data): Orders;
 

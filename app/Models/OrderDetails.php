@@ -16,6 +16,8 @@ class OrderDetails extends Model
         'order_id',
         'product_id',
         'product_variant_id',
+        'product_name',
+        'variant_name',
         'quantity',
         'price',
         'sub_total',
@@ -34,5 +36,17 @@ class OrderDetails extends Model
     public function productVariant()
     {
         return $this->belongsTo(ProductVariants::class, 'product_variant_id');
+    }
+
+    /**
+     * Name to display for the line: the snapshot taken at checkout, falling back to the live product
+     * (rows created before the snapshot existed, or by admin order editing).
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        $name = $this->product_name ?? $this->product?->title ?? '';
+        $variant = $this->variant_name ?? $this->productVariant?->name;
+
+        return implode(' - ', array_filter([$name, $variant], fn ($part) => $part !== null && $part !== ''));
     }
 }

@@ -2,9 +2,6 @@
 
 namespace App\Providers;
 
-use App\Repositories\Contracts\CouponRepositoryInterface;
-use App\Repositories\CouponRepository;
-use Illuminate\Support\ServiceProvider;
 use App\Repositories\ArticleRepository;
 use App\Repositories\AttributeRepository;
 use App\Repositories\BannersRepository;
@@ -15,6 +12,7 @@ use App\Repositories\Contracts\AttributeRepositoryInterface;
 use App\Repositories\Contracts\BannersRepositoryInterface;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
 use App\Repositories\Contracts\ComboItemRepositoryInterface;
+use App\Repositories\Contracts\CouponRepositoryInterface;
 use App\Repositories\Contracts\DashboardWidgetRepositoryInterface;
 use App\Repositories\Contracts\MenuItemRepositoryInterface;
 use App\Repositories\Contracts\MenusRepositoryInterface;
@@ -26,6 +24,7 @@ use App\Repositories\Contracts\SettingRepositoryInterface;
 use App\Repositories\Contracts\TagRepositoryInterface;
 use App\Repositories\Contracts\TopicRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Repositories\CouponRepository;
 use App\Repositories\DashboardWidgetRepository;
 use App\Repositories\MenuItemRepository;
 use App\Repositories\MenusRepository;
@@ -37,6 +36,7 @@ use App\Repositories\SettingRepository;
 use App\Repositories\TagRepository;
 use App\Repositories\TopicRepository;
 use App\Repositories\UserRepository;
+use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -63,6 +63,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->singleton(OrdersRepositoryInterface::class, OrdersRepository::class);
         $this->app->singleton(AttributeRepositoryInterface::class, AttributeRepository::class);
         $this->app->singleton(CouponRepositoryInterface::class, CouponRepository::class);
+        $this->app->bind(\App\Contracts\CancelsOrders::class, \App\Services\Users\OrderCancellationService::class);
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Enums\ProductStatus;
 use App\Enums\ProductStockStatus;
 use App\Enums\ProductTypes;
 use App\Presenter\ProductPresenter;
+use App\Support\Casts\SanitizedHtml;
 use App\Traits\HasFilters;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +45,8 @@ class Product extends Model implements HasMedia
         'image' => 'json',
         'status' => ProductStatus::class,
         'types' => ProductTypes::class,
+        'stock_status' => ProductStockStatus::class,
+        'description' => SanitizedHtml::class,
     ];
 
     protected function getImageAttribute($value)

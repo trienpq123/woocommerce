@@ -82,7 +82,7 @@ class BannersController extends Controller
         return redirect()->back();
     }
 
-    public function edit(string $locale, int $id)
+    public function edit(int $id)
     {
         $banner = $this->bannersService->getById($id);
         $bannerStatus = BannersStatus::cases();
@@ -91,7 +91,7 @@ class BannersController extends Controller
         return view('admin.pages.banners.edit', compact('banner', 'bannerStatus', 'positions'));
     }
 
-    public function update(BannerRequest $request, string $locale, int $id)
+    public function update(BannerRequest $request, int $id)
     {
         $data = $request->validated();
         $this->bannersService->update($id, $data);
@@ -101,7 +101,7 @@ class BannersController extends Controller
         return redirect()->back();
     }
 
-    public function destroy(string $locale, int $id)
+    public function destroy(int $id)
     {
         $banner = $this->bannersService->getById($id);
         // remove banner file image

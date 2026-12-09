@@ -19,7 +19,7 @@
             thoại:</label>
           <input type="text" id="login_email_phone" name="email_phone"
             class="w-full p-3 border border-gray-300 rounded-lg form-input-field @error('email') border-red-500 @enderror"
-            placeholder="Nhập email hoặc số điện thoại" value="test@example.com">
+            placeholder="Nhập email hoặc số điện thoại" value="{{ old('email_phone') }}">
           @error('email')
             <p class="text-red-500 text-sm">{{ $message }}</p>
           @enderror
@@ -28,13 +28,13 @@
           <label for="login_password" class="block text-gray-700 text-base font-semibold mb-2">Mật khẩu:</label>
           <input type="password" id="login_password" name="password"
             class="w-full p-3 border border-gray-300 rounded-lg form-input-field @error('password') border-red-500 @enderror"
-            placeholder="Nhập mật khẩu" value="password">
+            placeholder="Nhập mật khẩu">
           @error('password')
             <p class="text-red-500 text-sm">{{ $message }}</p>
           @enderror
         </div>
         <div class="flex justify-end">
-          <a href="#" class="text-sm text-blue-600 hover:underline font-medium">Quên mật khẩu?</a>
+          <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="text-sm text-blue-600 hover:underline font-medium">Quên mật khẩu?</a>
         </div>
         <button type="submit"
           class="w-full bg-red-600 text-white py-3 rounded-lg font-bold text-lg hover:bg-red-700 auth-button">

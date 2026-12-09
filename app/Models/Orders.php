@@ -5,13 +5,13 @@ namespace App\Models;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Orders extends Model
 {
-    use Notifiable, HasFactory;
+    use HasFactory, Notifiable;
 
     protected $fillable = [
         'order_number',
@@ -58,6 +58,23 @@ class Orders extends Model
     public function paymentTransactions()
     {
         return $this->hasMany(PaymentTransaction::class, 'order_id');
+    }
+
+    /**
+     * Amount (integer VND) the payment gateways must charge for this order.
+     * Single source for building gateway requests and for checking IPN amounts.
+     */
+    public function payableAmount(): int
+    {
+        return (int) round((float) $this->total);
+    }
+
+    /**
+     * True while the order is still waiting for its payment (the only state a gateway may change).
+     */
+    public function isAwaitingPayment(): bool
+    {
+        return $this->payment_status === PaymentStatus::PROCESS;
     }
 
     public function latestTransaction()

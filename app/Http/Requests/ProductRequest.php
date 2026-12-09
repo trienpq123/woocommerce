@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Models\AttributeValue;
 use App\Enums\ProductStatus;
 use App\Enums\ProductTypes;
+use App\Models\AttributeValue;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -35,9 +35,9 @@ class ProductRequest extends FormRequest
             'category_id' => ['nullable', 'exists:categories,id'],
             'status' => ['required', 'string', Rule::enum(ProductStatus::class)],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
             'images' => ['nullable', 'array'],
-            'images.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'images.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
             'meta_title' => ['nullable', 'string'],
             'meta_description' => ['nullable', 'string'],
             'meta_keywords' => ['nullable', 'string'],
@@ -69,7 +69,7 @@ class ProductRequest extends FormRequest
             'slug.unique' => 'Slug nay da ton tai.',
             'category_id.exists' => 'Danh muc duoc chon khong hop le.',
             'images.*.image' => 'Moi tep tai len phai la hinh anh hop le.',
-            'images.*.mimes' => 'Hinh anh chi ho tro dinh dang jpg, jpeg, png.',
+            'images.*.mimes' => 'Hinh anh chi ho tro dinh dang jpg, jpeg, png, webp.',
             'images.*.max' => 'Moi hinh anh khong duoc vuot qua 2MB.',
         ];
     }

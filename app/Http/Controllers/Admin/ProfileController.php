@@ -1,60 +1,73 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
-use App\Http\Requests\ProfileUpdateRequest;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ProfileUpdateRequest;
+use App\Http\Requests\ChangePasswordRequest;
+use App\Models\Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
     /**
-     * Display the user's profile form.
+     * Show the authenticated admin's profile.
      */
-    public function edit(Request $request): View
+    public function index(Request $request): View
     {
-        return view('profile.edit', [
-            'user' => $request->user(),
+        breadcrumb_clear();
+        breadcrumb_add(__('admin.profile.profile'), route('admin.profile.index'));
+
+        return view('admin.pages.profile.index', [
+            'admin' => $request->user('admin'),
         ]);
     }
 
     /**
-     * Update the user's profile information.
+     * Update the authenticated admin's profile information.
+     * The route parameter is only accepted when it belongs to the current admin.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, string $profile): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $admin = $this->currentAdmin($request, $profile);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $admin->fill($request->validated());
+
+        if ($admin->isDirty('email')) {
+            $admin->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $admin->save();
 
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        return redirect()->route('admin.profile.index')->with('success', __('Profile updated successfully'));
     }
 
     /**
-     * Delete the user's account.
+     * Change the authenticated admin's password.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function changePassword(ChangePasswordRequest $request, string $uuid): RedirectResponse
     {
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
+        $admin = $this->currentAdmin($request, $uuid);
 
-        $user = $request->user();
+        $admin->forceFill([
+            'password' => Hash::make($request->validated('password')),
+        ])->save();
 
-        Auth::logout();
+        $request->session()->regenerate();
 
-        $user->delete();
+        return redirect()->route('admin.profile.index')->with('success', __('Password changed successfully'));
+    }
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+    private function currentAdmin(Request $request, string $uuid): Admin
+    {
+        /** @var Admin $admin */
+        $admin = $request->user('admin');
 
-        return Redirect::to('/');
+        abort_unless(hash_equals((string) $admin->uuid, $uuid), 403);
+
+        return $admin;
     }
 }

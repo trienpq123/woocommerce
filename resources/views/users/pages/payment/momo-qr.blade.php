@@ -291,7 +291,7 @@
             </div>
 
             {{-- Test mode button (dev only) --}}
-            @if(config('app.env') !== 'production')
+            @if(app()->environment('local') && \Illuminate\Support\Facades\Route::has('payment.test.success'))
             <div x-show="status === 'pending'" style="margin-top:12px; padding-top:12px; border-top:1px dashed #ddd;">
                 <p style="font-size:12px; color:#999; margin-bottom:8px;">Chỉ dùng cho test (không qua MoMo):</p>
                 <form action="{{ route('payment.test.success', $order->id) }}" method="POST">

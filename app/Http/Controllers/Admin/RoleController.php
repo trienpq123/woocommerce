@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\RoleRequest;
 use App\Services\Admin\RoleService;
 use Illuminate\Http\Request;
@@ -54,6 +55,8 @@ class RoleController extends Controller
      */
     public function store(RoleRequest $request)
     {
+        abort_unless(auth('admin')->user()?->hasRole('super-admin'), 403);
+
         $role = $this->roleService->createRole($request->all());
         if ($role) {
             // toastr()->success('Role created successfully');
@@ -74,7 +77,7 @@ class RoleController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $locacle, int $role)
+    public function edit(int $role)
     {
         $role = $this->roleService->getRoleById($role);
         $permissions = $this->roleService->getAllPermissions();
@@ -85,8 +88,10 @@ class RoleController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(RoleRequest $request, string $locale, int $id)
+    public function update(RoleRequest $request, int $id)
     {
+        abort_unless(auth('admin')->user()?->hasRole('super-admin'), 403);
+
         $role = $this->roleService->updateRole($id, $request->all());
         if ($role) {
             toastr()->success('Role updated successfully');
@@ -102,6 +107,8 @@ class RoleController extends Controller
      */
     public function destroy(string $id)
     {
+        abort_unless(auth('admin')->user()?->hasRole('super-admin'), 403);
+
         $role = $this->roleService->deleteRole($id);
         if ($role) {
             toastr()->success('Role deleted successfully');

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\Image;
 use App\Enums\ArticlesStatus;
+use App\Support\Casts\SanitizedHtml;
 use Illuminate\Database\Eloquent\Model;
 
 class Article extends Model
@@ -30,6 +31,7 @@ class Article extends Model
         'published_at' => 'datetime',
         'image' => Image::class,
         'featured_image' => Image::class,
+        'content' => SanitizedHtml::class,
     ];
 
     public function tags()

@@ -26,7 +26,7 @@ class SettingRequest extends FormRequest
             'meta_description' => ['nullable', 'string', 'max:500'],
             'meta_keywords' => ['nullable', 'string', 'max:255'],
             'meta_title' => ['nullable', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif|max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'extensions:jpg,jpeg,png,webp,gif', 'max:2048'],
             'google_analytics' => ['nullable', 'string'],
             'social_facebook' => ['nullable', 'string'],
             'social_zalo' => ['nullable', 'string'],

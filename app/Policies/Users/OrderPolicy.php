@@ -20,7 +20,7 @@ class OrderPolicy
      */
     public function view(User $user, Orders $orders): bool
     {
-        return $user->id === $orders->user_id;
+        return (int) $user->id === (int) $orders->user_id;
     }
 
     /**

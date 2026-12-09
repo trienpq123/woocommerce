@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
+use App\Enums\RoleStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
 use Illuminate\Http\JsonResponse;
@@ -16,11 +17,20 @@ class AuthController extends Controller
 
             // set user login and set token to verify laravel sanctum
             $user = Auth::user();
+
+            // Back-office accounts must use the admin panel (with 2FA), never API tokens.
+            $role = $user->role instanceof RoleStatus ? $user->role : RoleStatus::tryFrom((string) $user->role);
+            if ($role !== RoleStatus::CUSTOMER) {
+                Auth::logout();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid credentials',
+                ], 401);
+            }
+
             $exprires_at = now()->addHours(2);
-            $token = $user->createToken('auth-token-'.$user->id, ['access:api']);
-            \Log::info('access token', ['token' => $token->accessToken, 'expires_at' => $exprires_at]);
-            $token->accessToken->expires_at = $exprires_at;
-            $token->accessToken->save();
+            $token = $user->createToken('auth-token-'.$user->id, ['access:api'], $exprires_at);
 
             return response()->json([
                 'success' => true,
@@ -32,7 +42,7 @@ class AuthController extends Controller
             // write log
             \Log::error('Login failed', [
                 'exception' => $th->getMessage(),
-                'email' => $request->email,
+                'email' => (string) $request->input('email'),
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);

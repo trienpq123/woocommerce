@@ -67,6 +67,9 @@ class MoMoServiceTest extends TestCase
         // Arrange
         $data = $this->buildValidIpnData(resultCode: 0, amount: 100000);
 
+        // Kẻ tấn công sửa amount sau khi payload đã được ký
+        $data['amount'] = 1;
+
         // Act
         $result = $this->service->verifySignature($data);
 
@@ -219,6 +222,7 @@ class MoMoServiceTest extends TestCase
         $order = Orders::factory()->create([
             'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
             'payment_status' => \App\Enums\PaymentStatus::PROCESS->value,
+            'total' => 100000,
         ]);
 
         $ipnData = $this->buildValidIpnData(resultCode: 0);
@@ -273,6 +277,7 @@ class MoMoServiceTest extends TestCase
         $order = Orders::factory()->create([
             'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
             'payment_status' => \App\Enums\PaymentStatus::PROCESS->value,
+            'total' => 100000,
         ]);
 
         $ipnData = $this->buildValidIpnData(resultCode: 0);

@@ -73,9 +73,11 @@ return [
             'model' => env('AUTH_MODEL', App\Models\User::class),
         ],
 
+        // Always the Admin model: it carries the AdminScope global scope that
+        // restricts the guard to role admin/staff. Do not make it env-driven.
         'admins' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\Admin::class),
+            'model' => App\Models\Admin::class,
         ],
 
         // 'users' => [

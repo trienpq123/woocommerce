@@ -10,7 +10,7 @@
                 </div>
 
                 <form class="form-horizontal auth-form my-4"
-                    action="{{ route('admin.login', ['locale' => app()->getLocale()]) }}" method="POST" autocomplete="off"
+                    action="{{ route('admin.login.submit') }}" method="POST" autocomplete="off"
                     role="form">
                     @csrf
                     <div class="form-group">

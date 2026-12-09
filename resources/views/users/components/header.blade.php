@@ -68,9 +68,12 @@
                 <i class="fas fa-location-dot text-slate-400"></i> Địa chỉ giao hàng
               </a>
               <div class="h-px bg-slate-100 my-2"></div>
-              <a href="{{ route('logout') }}" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm text-red-600 hover:bg-red-50">
-                <i class="fas fa-right-from-bracket"></i> Đăng xuất
-              </a>
+              <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm text-red-600 hover:bg-red-50">
+                  <i class="fas fa-right-from-bracket"></i> Đăng xuất
+                </button>
+              </form>
             </div>
           </div>
         @else

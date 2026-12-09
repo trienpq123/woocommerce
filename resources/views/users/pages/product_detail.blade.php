@@ -459,8 +459,8 @@
 @push('scripts')
   <script>
     const token = "{{ csrf_token() }}";
-    const productVariants = {!! json_encode($variantData) !!};
-    const product = {!! json_encode([
+    const productVariants = @json($variantData);
+    const product = @json([
       'id'               => $product->id,
       'title'            => $product->title,
       'slug'             => $product->slug,
@@ -471,7 +471,7 @@
       'stock_quantity'   => $product->stock_quantity,
       'stock_status'     => $product->stock_status?->value ?? null,
       'is_out_of_stock'  => $product->isOutOfStock(),
-    ]) !!};
+    ]);
 
     const tabs = {
       description: { button: 'descriptionTab', content: 'descriptionContent' },

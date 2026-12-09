@@ -49,6 +49,6 @@ class OrderTest extends TestCase
 
         $response = $this->actingAs($user)->get("/order/{$order->id}");
 
-        $response->assertStatus(403);
+        $response->assertNotFound();
     }
 }

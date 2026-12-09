@@ -43,9 +43,12 @@ class OrderRepository implements OrdersRepositoryInterface
         return $query->get();
     }
 
-    public function getOrderIdWithUserId(int $id): Orders
+    public function getOrderIdWithUserId(int $id, int $userId): Orders
     {
-        return Orders::where('id', $id)->firstOrFail();
+        return Orders::query()
+            ->whereKey($id)
+            ->where('user_id', $userId)
+            ->firstOrFail();
     }
 
     public function update(int $id, array $data): Orders
