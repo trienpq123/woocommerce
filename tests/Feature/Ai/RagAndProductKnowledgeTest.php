@@ -99,6 +99,7 @@ class RagAndProductKnowledgeTest extends AiTestCase
     public function test_product_changes_dispatch_sync_job_only_when_auto_index_is_on(): void
     {
         Queue::fake();
+        config(['ai.auto_index' => false]);
 
         $this->product('Không đồng bộ', 'x');
         Queue::assertNotPushed(SyncKnowledgeSource::class);
@@ -106,6 +107,30 @@ class RagAndProductKnowledgeTest extends AiTestCase
         config(['ai.auto_index' => true]);
         $p = $this->product('Có đồng bộ', 'x');
         Queue::assertPushed(SyncKnowledgeSource::class, fn ($j) => $j->collection === 'products' && $j->sourceId === (string) $p->id);
+    }
+
+    public function test_stock_only_updates_do_not_trigger_reindex(): void
+    {
+        Queue::fake();
+        config(['ai.auto_index' => true]);
+        $p = $this->product('Đồng bộ', 'x');
+        Queue::assertPushed(SyncKnowledgeSource::class, 1);
+
+        $p->update(['stock_quantity' => 3]); // như khi checkout/hủy đơn
+        Queue::assertPushed(SyncKnowledgeSource::class, 1);
+
+        $p->update(['price' => 123456]);
+        Queue::assertPushed(SyncKnowledgeSource::class, 2);
+    }
+
+    public function test_indexed_document_contains_category_name(): void
+    {
+        $category = \App\Models\Category::factory()->create(['name' => 'Điện thoại gập']);
+        Product::factory()->create(['title' => 'Z Flip', 'status' => 'published', 'category_id' => $category->id, 'price' => 1000]);
+
+        app(Indexer::class)->indexCollection('products');
+
+        $this->assertStringContainsString('Danh mục: Điện thoại gập', AiDocument::first()->content);
     }
 
     public function test_unpublishing_a_product_removes_it_from_the_index(): void

@@ -48,7 +48,12 @@ class OpenAiCompatibleEmbedder implements Embedder
             }
 
             foreach ($data as $row) {
-                $vectors[] = array_map('floatval', $row['embedding']);
+                $vector = array_map('floatval', $row['embedding']);
+                $expected = (int) ($this->config['dimensions'] ?? 0);
+                if ($expected > 0 && count($vector) !== $expected) {
+                    throw new AiException('Vector có '.count($vector)." chiều, cấu hình AI_EMBEDDING_DIMENSIONS là $expected.");
+                }
+                $vectors[] = $vector;
             }
         }
 

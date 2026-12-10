@@ -46,17 +46,17 @@ class ProductKnowledge implements KnowledgeSource
         $sale = (float) ($product->sale_price ?? 0);
         $current = ($sale > 0 && $sale < $price) ? $sale : $price;
 
-        $description = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $product->description)) ?? '');
+        $description = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $product->description), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
 
         $content = implode("\n", array_filter([
             'Sản phẩm: '.$product->title,
-            $product->category ? 'Danh mục: '.$product->category->title : null,
+            $product->category ? 'Danh mục: '.$product->category->name : null,
             'Giá hiện tại: '.number_format($current, 0, ',', '.').'đ',
             $specs !== '' ? "Thông số:\n".$specs : null,
             $description !== '' ? 'Mô tả: '.mb_substr($description, 0, 1500) : null,
         ]));
 
-        return new Document('products', (string) $product->id, $content, [
+        return new Document($this->collection(), (string) $product->id, $content, [
             'title' => $product->title,
             'slug' => $product->slug,
             'price' => $current,

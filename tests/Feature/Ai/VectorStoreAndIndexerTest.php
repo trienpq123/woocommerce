@@ -136,6 +136,49 @@ class VectorStoreAndIndexerTest extends AiTestCase
         $this->assertSame(['Liên hệ [phone] hoặc [email] để đặt hàng'], $captured);
     }
 
+    public function test_fresh_reindex_never_leaves_the_collection_empty(): void
+    {
+        app(Indexer::class)->indexCollection('test');
+
+        $failing = new class extends \App\Services\Ai\Embedding\FakeEmbedder
+        {
+            public function embed(array $texts): array
+            {
+                throw new \App\Services\Ai\Exceptions\AiException('API down');
+            }
+        };
+        $this->app->instance(\App\Contracts\Ai\Embedder::class, $failing);
+
+        try {
+            $this->app->make(Indexer::class)->indexCollection('test', fresh: true);
+            $this->fail('Phải ném AiException.');
+        } catch (\App\Services\Ai\Exceptions\AiException) {
+        }
+
+        $this->assertSame(3, AiDocument::where('collection', 'test')->count(), 'Dữ liệu cũ phải còn nguyên khi nhúng lỗi.');
+    }
+
+    public function test_vectors_of_another_dimension_are_never_returned(): void
+    {
+        app(Indexer::class)->indexCollection('test');
+        $store = app(VectorStore::class);
+
+        $this->assertSame([], $store->search('test', [1.0, 0.0], 5, 0.0), 'Khác số chiều thì bỏ, không cho điểm 0.');
+    }
+
+    public function test_changing_only_pii_does_not_trigger_paid_embedding(): void
+    {
+        $this->items = ['1' => 'Liên hệ 0912345678 mua hàng'];
+        $indexer = app(Indexer::class);
+        $indexer->indexCollection('test');
+        $calls = $this->embedder->calls;
+
+        $this->items = ['1' => 'Liên hệ 0987654321 mua hàng'];
+
+        $this->assertSame(1, $indexer->indexCollection('test')['skipped']);
+        $this->assertSame($calls, $this->embedder->calls);
+    }
+
     public function test_fresh_rebuilds_and_store_delete_by_source(): void
     {
         $indexer = app(Indexer::class);

@@ -25,7 +25,7 @@ TXT;
     public function __construct(private Retriever $retriever, private AiGateway $gateway) {}
 
     /**
-     * @param  array{feature?:string,limit?:int,filter?:array<string,scalar>,system?:string,min_score?:float}  $options
+     * @param  array{feature?:string,limit?:int,filter?:array<string,scalar>,extra_system?:string,min_score?:float}  $options
      */
     public function answer(string $collection, string $question, array $options = []): RagAnswer
     {
@@ -46,7 +46,7 @@ TXT;
         $response = $this->gateway->complete(new LlmRequest(
             feature: $options['feature'] ?? 'rag.'.$collection,
             messages: [['role' => 'user', 'content' => $this->userPrompt($question, $hits)]],
-            system: $options['system'] ?? self::SYSTEM,
+            system: self::SYSTEM.(isset($options['extra_system']) ? "\n".$options['extra_system'] : ''),
         ));
 
         return new RagAnswer($response->text, $hits, true);

@@ -25,6 +25,10 @@ class AiManager
 
     public function extend(string $kind, string $name, Closure $factory): void
     {
+        if (! in_array($kind, ['llm', 'embeddings', 'vector'], true)) {
+            throw new AiException("Loại driver không hợp lệ: $kind (chọn llm, embeddings hoặc vector).");
+        }
+
         $this->custom[$kind][$name] = $factory;
     }
 

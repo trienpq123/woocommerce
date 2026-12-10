@@ -1,6 +1,6 @@
 # WBS: Tính năng AI / RAG
 
-Phạm vi: các ý tưởng A1–A14, B1–B12, C1–C4 trong danh sách đề xuất. Trạng thái: `todo` → `doing` → `review` → `done` | `dropped`.
+Phạm vi: các ý tưởng A1–A14, B1–B12 và hạng mục nền C0–C7 trong danh sách đề xuất. Trạng thái: `todo` → `doing` → `review` → `done` | `dropped`.
 
 Điểm ưu tiên (0–5) do chủ dự án chấm; cột này để trống cho tới khi có điểm. Công sức: S ≈ 1–3 ngày, M ≈ 1–2 tuần, L > 2 tuần (ước lượng thô, chưa tính dữ liệu thực).
 
@@ -8,7 +8,7 @@ Phạm vi: các ý tưởng A1–A14, B1–B12, C1–C4 trong danh sách đề x
 
 1. **Mọi tính năng đi qua nền chung** (mục 1). Không gọi API của nhà cung cấp trực tiếp từ controller hay service nghiệp vụ.
 2. **AI không quyết định tiền.** Không tự đặt giá, giảm giá, tạo coupon hay đổi trạng thái đơn.
-3. **Không gửi thông tin cá nhân ra ngoài.** `AiGateway` che email, số điện thoại, thẻ, CCCD; tính năng mới không được vòng qua nó.
+3. **Hạn chế gửi thông tin cá nhân ra ngoài.** `AiGateway` che email, số điện thoại, thẻ, CCCD (kể cả prompt hệ thống) bằng regex, nên **không bắt được mọi dạng**. Tính năng mới phải đi qua `AiGateway`/`Retriever`, không inject `LlmClient` trực tiếp, và không đưa dữ liệu nhạy cảm vào prompt ngay từ đầu.
 4. **Tắt được trong một dòng**: `AI_ENABLED=false` chặn mọi lệnh gọi LLM.
 5. **Mỗi tính năng có bộ câu hỏi mẫu** (C4) và test trước khi bật cho khách.
 6. Tính năng chạm dữ liệu cá nhân hoặc database thật (A7, B6) phải qua phân quyền và được security review riêng.
@@ -29,7 +29,7 @@ Nhánh `feature/ai-foundation`. Cấu hình ở `config/ai.php`, mã ở `app/Se
 | C0.6 | `Retriever` (tìm kiếm ngữ nghĩa) và `RagAnswerer` (hỏi đáp theo tài liệu, chặn tiêm lệnh, không gọi LLM khi không có tài liệu liên quan) | done | `Retriever.php`, `RagAnswerer.php` |
 | C0.7 | Nguồn tri thức mẫu: sản phẩm đã đăng bán | done | `Knowledge/ProductKnowledge.php` |
 | C0.8 | Lệnh khám phá `ai:ask {collection} {câu hỏi} [--no-llm]` | done | `app/Console/Commands/` |
-| C0.9 | Test: 21 test (kho vector, indexer, gateway, driver, RAG, lệnh) | done | `tests/Feature/Ai/` |
+| C0.9 | Test: 30 test (kho vector, indexer, gateway, driver, RAG, lệnh) | done | `tests/Feature/Ai/` |
 
 **Chưa kiểm chứng ở nền:** chưa gọi API Anthropic/OpenAI thật (test dùng `Http::fake`); chưa đo chất lượng tìm kiếm trên dữ liệu sản phẩm thật (embedding `fake` chỉ khớp từ khóa); kho vector trong database tính cosine bằng PHP nên chỉ phù hợp vài nghìn tài liệu.
 

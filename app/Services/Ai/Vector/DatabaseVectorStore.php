@@ -64,7 +64,12 @@ class DatabaseVectorStore implements VectorStore
                 }
             }
 
-            $score = $this->cosine($vector, json_decode($row->embedding, true) ?: []);
+            $stored = json_decode($row->embedding, true) ?: [];
+            if (count($stored) !== count($vector)) {
+                continue; // vector của mô hình khác (đang đổi mô hình, chưa lập lại chỉ mục): bỏ, không cho điểm 0
+            }
+
+            $score = $this->cosine($vector, $stored);
             if ($score >= $minScore) {
                 $hits[] = new SearchHit($row->source_id, (int) $row->chunk, $row->content, $metadata, $score);
             }
@@ -72,7 +77,7 @@ class DatabaseVectorStore implements VectorStore
 
         usort($hits, fn (SearchHit $a, SearchHit $b) => $b->score <=> $a->score);
 
-        return array_slice($hits, 0, $limit);
+        return array_slice($hits, 0, max(0, $limit));
     }
 
     /** @param list<float> $a @param list<float> $b */

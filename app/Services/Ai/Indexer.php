@@ -5,6 +5,7 @@ namespace App\Services\Ai;
 use App\Contracts\Ai\Embedder;
 use App\Contracts\Ai\VectorStore;
 use App\Services\Ai\Data\Document;
+use App\Services\Ai\Exceptions\AiException;
 
 /**
  * Đưa tài liệu từ KnowledgeSource vào kho vector. Idempotent: chạy lại chỉ nhúng
@@ -27,11 +28,9 @@ class Indexer
     public function indexCollection(string $collection, bool $fresh = false): array
     {
         $source = $this->registry->get($collection);
-        if ($fresh) {
-            $this->store->delete($collection);
-        }
-
         $existing = $this->store->hashes($collection);
+        // fresh = nhúng lại tất cả nhưng KHÔNG xóa trước, nên tìm kiếm không bao giờ bị trống giữa chừng.
+        $known = $fresh ? [] : $existing;
         $stats = ['indexed' => 0, 'skipped' => 0, 'deleted' => 0];
         $seen = [];
         $pending = [];
@@ -41,7 +40,7 @@ class Indexer
             $seen[$sourceId] = true;
             $hashes = array_map(fn (Document $d) => [$d, $this->hash($d)], $docs);
 
-            if ($this->unchanged($sourceId, $hashes, $existing)) {
+            if ($this->unchanged($sourceId, $hashes, $known)) {
                 $stats['skipped'] += count($docs);
 
                 continue;
@@ -97,7 +96,7 @@ class Indexer
 
         $items = array_merge(...array_values($pending));
         // Che PII trước khi gửi tới dịch vụ embedding (mô tả do admin nhập có thể chứa SĐT, email).
-        $vectors = $this->embedder->embed(array_map(fn ($i) => $this->redactor->redact($i[0]->content), $items));
+        $vectors = $this->embedder->embed(array_map(fn ($i) => $this->safeText($i[0]->content), $items));
 
         // Ghi đè từng chunk rồi mới xóa chunk thừa: không có thời điểm nào tài liệu biến mất khỏi tìm kiếm,
         // và nếu nhúng lỗi giữa chừng thì dữ liệu cũ còn nguyên.
@@ -132,10 +131,21 @@ class Indexer
         return true;
     }
 
-    /** Hash gồm cả tên mô hình embedding: đổi mô hình thì mọi tài liệu tự được nhúng lại. */
+    /** Hash tính trên nội dung đã che PII (đúng thứ được nhúng) và gồm cả tên mô hình embedding. */
     private function hash(Document $doc): string
     {
-        return sha1($this->embedder->model()."\n".$doc->content."\n".json_encode($doc->metadata));
+        return sha1($this->embedder->model()."\n".$this->safeText($doc->content)."\n".json_encode($doc->metadata));
+    }
+
+    /** Che PII; nếu che thất bại (kết quả rỗng) thì dừng, không nhúng chuỗi rỗng rồi coi như đã xong. */
+    private function safeText(string $content): string
+    {
+        $text = $this->redactor->redact($content);
+        if ($text === '' && trim($content) !== '') {
+            throw new AiException('Không che được PII cho một tài liệu; bỏ qua lập chỉ mục để tránh gửi dữ liệu chưa che.');
+        }
+
+        return $text;
     }
 
     /** @param iterable<Document> $documents @return \Generator<string,list<Document>> */

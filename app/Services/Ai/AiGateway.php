@@ -34,7 +34,7 @@ class AiGateway
         try {
             $response = $this->client->complete($request);
         } catch (Throwable $e) {
-            $this->log($request, null, $started, AiUsageStatus::ERROR, $e->getMessage());
+            $this->log($request, null, $started, AiUsageStatus::ERROR, $e instanceof AiException ? $e->getMessage() : class_basename($e));
             throw $e instanceof AiException ? $e : new AiException('Lỗi khi gọi AI.', 0, $e);
         }
 
@@ -96,8 +96,9 @@ class AiGateway
                 'status' => $status->value,
                 'error' => $error ? mb_substr($error, 0, 255) : null,
             ]);
-        } catch (Throwable) {
-            // Nhật ký lỗi không được làm hỏng câu trả lời của khách.
+        } catch (Throwable $e) {
+            // Nhật ký lỗi không được làm hỏng câu trả lời của khách, nhưng phải để lại dấu vết.
+            report($e);
         }
     }
 }

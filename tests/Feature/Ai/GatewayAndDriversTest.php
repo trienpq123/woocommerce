@@ -132,6 +132,8 @@ class GatewayAndDriversTest extends AiTestCase
     {
         $this->assertSame('iPhone 15 giá 20 triệu', (new PiiRedactor)->redact('iPhone 15 giá 20 triệu'));
         $this->assertSame('[email]', (new PiiRedactor)->redact('a.b+c@mail.co.uk'));
+        $this->assertStringNotContainsString('0912', (new PiiRedactor)->redact('09123456780987654321'), 'Chuỗi số dài bất thường.');
+        $this->assertStringNotContainsString('0912', (new PiiRedactor)->redact('０９１２３４５６７８'), 'Chữ số full-width.');
     }
 
     public function test_redactor_is_bounded_and_fails_closed(): void

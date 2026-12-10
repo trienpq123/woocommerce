@@ -18,9 +18,9 @@ class PiiRedactor
 
         $patterns = [
             '/[\w.%+\-]{1,64}@[\w.\-]{1,190}\.[a-z]{2,}/iu' => '[email]',
-            '/(?<!\d)(?:\d[ -]?){13,19}(?!\d)/' => '[card]',
-            '/(?<!\d)\d{12}(?!\d)/' => '[id]',
-            '/(?<!\d)(?:\(?\+?84\)?|0)(?:[ .\-]?\d){9}(?!\d)/' => '[phone]',
+            '/(?<!\d)(?:\d[ -]?){13,}(?!\d)/u' => '[card]', // gồm cả chuỗi số dài bất thường
+            '/(?<!\d)\d{12}(?!\d)/u' => '[id]',
+            '/(?<!\d)(?:\(?\+?84\)?|0)(?:[ .\-]?\d){9}(?!\d)/u' => '[phone]',
         ];
 
         $result = preg_replace(array_keys($patterns), array_values($patterns), $text);

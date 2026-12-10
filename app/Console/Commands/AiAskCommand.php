@@ -18,6 +18,12 @@ class AiAskCommand extends Command
         $collection = $this->argument('collection');
         $question = $this->argument('question');
 
+        if (! in_array($collection, app(\App\Services\Ai\KnowledgeRegistry::class)->collections(), true)) {
+            $this->error("Không có collection '$collection'. Hiện có: ".implode(', ', app(\App\Services\Ai\KnowledgeRegistry::class)->collections()));
+
+            return self::FAILURE;
+        }
+
         try {
             if ($this->option('no-llm')) {
                 $hits = $retriever->retrieve($collection, $question);
@@ -25,7 +31,7 @@ class AiAskCommand extends Command
             } else {
                 $answer = $rag->answer($collection, $question);
                 $hits = $answer->sources;
-                $this->line($answer->text);
+                $this->line(\Symfony\Component\Console\Formatter\OutputFormatter::escape($answer->text));
                 $this->newLine();
             }
         } catch (AiException $e) {
