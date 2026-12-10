@@ -49,9 +49,9 @@ class AiGateway
         $max = (int) config('ai.limits.max_input_chars');
 
         return array_map(function (array $m) use ($max) {
-            $content = $this->redactor->redact($m['content']);
+            $content = $max > 0 ? mb_substr($m['content'], 0, $max) : $m['content'];
 
-            return ['role' => $m['role'], 'content' => $max > 0 ? mb_substr($content, 0, $max) : $content];
+            return ['role' => $m['role'], 'content' => $this->redactor->redact($content)];
         }, $messages);
     }
 

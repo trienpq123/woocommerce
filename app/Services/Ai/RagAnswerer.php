@@ -60,15 +60,24 @@ TXT;
 
         foreach ($hits as $i => $hit) {
             // Chặn tài liệu tự đóng thẻ <context> để chèn chỉ dẫn giả.
-            $content = str_ireplace(['<context', '</context'], ['&lt;context', '&lt;/context'], $hit->content);
+            $content = $this->neutralize($hit->content);
             $block = '<doc id="'.($i + 1).'">'."\n".$content."\n</doc>\n";
 
             if ($budget > 0 && mb_strlen($docs) + mb_strlen($block) > $budget) {
+                if ($docs === '') { // tài liệu đầu đã vượt ngân sách: cắt bớt thay vì gửi context rỗng
+                    $docs = '<doc id="1">'."\n".mb_substr($content, 0, max(0, $budget - 40))."\n</doc>\n";
+                }
                 break;
             }
             $docs .= $block;
         }
 
-        return "<context>\n{$docs}</context>\n\nCâu hỏi của khách: {$question}";
+        return "<context>\n{$docs}</context>\n\nCâu hỏi của khách: ".$this->neutralize($question);
+    }
+
+    /** Vô hiệu hóa thẻ cấu trúc của prompt (kể cả biến thể có khoảng trắng) trong dữ liệu không tin cậy. */
+    private function neutralize(string $text): string
+    {
+        return preg_replace('/<\s*(\/?)\s*(context|doc)\b/iu', '&lt;$1$2', $text) ?? '';
     }
 }

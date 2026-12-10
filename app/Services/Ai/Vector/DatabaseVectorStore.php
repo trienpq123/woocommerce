@@ -28,12 +28,21 @@ class DatabaseVectorStore implements VectorStore
         );
     }
 
-    public function hashes(string $collection): array
+    public function hashes(string $collection, ?string $sourceId = null): array
     {
         return AiDocument::where('collection', $collection)
+            ->when($sourceId !== null, fn ($q) => $q->where('source_id', $sourceId))
             ->get(['source_id', 'chunk', 'content_hash'])
             ->mapWithKeys(fn ($r) => [$r->source_id.'#'.$r->chunk => $r->content_hash])
             ->all();
+    }
+
+    public function prune(string $collection, string $sourceId, array $keepChunks): void
+    {
+        AiDocument::where('collection', $collection)
+            ->where('source_id', $sourceId)
+            ->whereNotIn('chunk', $keepChunks)
+            ->delete();
     }
 
     public function delete(string $collection, ?string $sourceId = null): void

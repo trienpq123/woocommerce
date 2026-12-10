@@ -99,6 +99,24 @@ class GatewayAndDriversTest extends AiTestCase
         $this->assertSame('[email]', (new PiiRedactor)->redact('a.b+c@mail.co.uk'));
     }
 
+    public function test_redactor_is_bounded_and_fails_closed(): void
+    {
+        $started = microtime(true);
+        $out = (new PiiRedactor)->redact(str_repeat('a', 400000));
+        $this->assertLessThan(2.0, microtime(true) - $started, 'Chuỗi dài không được làm regex chạy chậm.');
+        $this->assertLessThanOrEqual(50000, mb_strlen($out));
+
+        // Khi regex lỗi (UTF-8 không hợp lệ làm preg_replace trả null) thì không được trả bản gốc.
+        $this->assertSame('', (new PiiRedactor)->redact("\xff\xfe gọi 0912345678"));
+    }
+
+    public function test_redactor_catches_common_phone_formats(): void
+    {
+        foreach (['LH.0912345678', 'tel:+84912345678', '(+84)912345678', '0912.345.678', '0912-345-678'] as $text) {
+            $this->assertStringNotContainsString('912', (new PiiRedactor)->redact($text), $text);
+        }
+    }
+
     public function test_anthropic_client_sends_expected_request_and_parses_reply(): void
     {
         Http::fake(['api.anthropic.com/*' => Http::response([

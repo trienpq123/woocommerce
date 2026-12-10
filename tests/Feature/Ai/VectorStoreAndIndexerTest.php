@@ -86,6 +86,57 @@ class VectorStoreAndIndexerTest extends AiTestCase
         $this->assertSame(1, AiDocument::where('source_id', '4')->count());
     }
 
+    public function test_saving_unchanged_record_does_not_embed_again(): void
+    {
+        $indexer = app(Indexer::class);
+        $indexer->indexCollection('test');
+        $calls = $this->embedder->calls;
+
+        $indexer->indexSource('test', '1');
+        $this->assertSame($calls, $this->embedder->calls);
+
+        $this->items['1'] = 'iPhone 15 Pro nội dung mới';
+        $indexer->indexSource('test', '1');
+        $this->assertSame($calls + 1, $this->embedder->calls);
+    }
+
+    public function test_prune_removes_only_stale_chunks(): void
+    {
+        $store = app(VectorStore::class);
+        foreach ([0, 1, 2] as $chunk) {
+            $store->upsert(new Document('test', '9', "chunk $chunk", [], $chunk), [1.0, 0.0], 'h', 'm');
+        }
+
+        $store->prune('test', '9', [0]);
+
+        $this->assertSame(['9#0' => 'h'], $store->hashes('test', '9'));
+    }
+
+    public function test_content_sent_to_embedding_service_is_redacted(): void
+    {
+        $this->items = ['1' => 'Liên hệ 0912345678 hoặc ban@shop.vn để đặt hàng'];
+        $captured = [];
+        $this->app->instance(\App\Contracts\Ai\Embedder::class, new class($captured) extends \App\Services\Ai\Embedding\FakeEmbedder
+        {
+            public function __construct(public array &$seen)
+            {
+                parent::__construct(64);
+            }
+
+            public function embed(array $texts): array
+            {
+                array_push($this->seen, ...$texts);
+
+                return parent::embed($texts);
+            }
+        });
+
+        $this->app->make(Indexer::class)->indexCollection('test');
+
+        $this->assertStringNotContainsString('0912345678', implode(' ', $captured));
+        $this->assertStringNotContainsString('ban@shop.vn', implode(' ', $captured));
+    }
+
     public function test_fresh_rebuilds_and_store_delete_by_source(): void
     {
         $indexer = app(Indexer::class);

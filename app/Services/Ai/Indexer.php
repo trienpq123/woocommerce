@@ -16,6 +16,7 @@ class Indexer
         private KnowledgeRegistry $registry,
         private Embedder $embedder,
         private VectorStore $store,
+        private PiiRedactor $redactor,
     ) {}
 
     /**
@@ -75,7 +76,14 @@ class Indexer
             return;
         }
 
-        $this->flush($collection, [$sourceId => array_map(fn (Document $d) => [$d, $this->hash($d)], $docs)]);
+        $hashes = array_map(fn (Document $d) => [$d, $this->hash($d)], $docs);
+
+        // Lưu sản phẩm mà nội dung không đổi thì không được tốn tiền nhúng lại.
+        if ($this->unchanged($sourceId, $hashes, $this->store->hashes($collection, $sourceId))) {
+            return;
+        }
+
+        $this->flush($collection, [$sourceId => $hashes]);
     }
 
     /** @param array<string,list<array{0:Document,1:string}>> $pending */
@@ -86,14 +94,16 @@ class Indexer
         }
 
         $items = array_merge(...array_values($pending));
-        $vectors = $this->embedder->embed(array_map(fn ($i) => $i[0]->content, $items));
+        // Che PII trước khi gửi tới dịch vụ embedding (mô tả do admin nhập có thể chứa SĐT, email).
+        $vectors = $this->embedder->embed(array_map(fn ($i) => $this->redactor->redact($i[0]->content), $items));
 
-        // Nhúng xong mới xóa-ghi: nếu API lỗi giữa chừng thì dữ liệu cũ vẫn còn.
-        foreach (array_keys($pending) as $sourceId) {
-            $this->store->delete($collection, (string) $sourceId);
-        }
+        // Ghi đè từng chunk rồi mới xóa chunk thừa: không có thời điểm nào tài liệu biến mất khỏi tìm kiếm,
+        // và nếu nhúng lỗi giữa chừng thì dữ liệu cũ còn nguyên.
         foreach ($items as $i => [$doc, $hash]) {
             $this->store->upsert($doc, $vectors[$i], $hash, $this->embedder->model());
+        }
+        foreach ($pending as $sourceId => $docs) {
+            $this->store->prune($collection, (string) $sourceId, array_map(fn ($d) => $d[0]->chunk, $docs));
         }
 
         return count($items);
