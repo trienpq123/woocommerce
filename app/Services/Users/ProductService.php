@@ -136,8 +136,11 @@ class ProductService
      */
     public function getEffectivePrice(Product $product, ?ProductVariants $variant = null): float
     {
-        $basePrice = (float) ($variant ? ($variant->price ?? 0) : ($product->price ?? 0));
-        $salePrice = (float) ($variant ? ($variant->sale_price ?? 0) : ($product->sale_price ?? 0));
+        // A variant without its own price inherits the parent product's price and sale price,
+        // so it can never be sold for 0.
+        $source = ($variant && $variant->price !== null) ? $variant : $product;
+        $basePrice = (float) ($source->price ?? 0);
+        $salePrice = (float) ($source->sale_price ?? 0);
 
         return ($salePrice > 0 && $salePrice < $basePrice) ? $salePrice : $basePrice;
     }

@@ -54,6 +54,26 @@ class CheckoutIntegrityTest extends MoneyTestCase
         }
     }
 
+    public function test_variant_without_price_inherits_product_price(): void
+    {
+        $product = $this->makeProduct(['stock_quantity' => 0, 'price' => 100000, 'sale_price' => 90000]);
+        $variant = ProductVariants::create([
+            'product_id' => $product->id,
+            'price' => null,
+            'sale_price' => null,
+            'stock' => 5,
+            'sku' => 'MONEY-VAR-NOPRICE',
+        ]);
+
+        $order = $this->checkout(User::factory()->create(), [$this->cartLine($product, 1, 1, $variant->id)]);
+
+        $this->assertDatabaseHas('order_details', [
+            'order_id' => $order->id,
+            'product_variant_id' => $variant->id,
+            'price' => 90000,
+        ]);
+    }
+
     public function test_variant_stock_is_decremented_and_last_unit_cannot_be_sold_twice(): void
     {
         $product = $this->makeProduct(['stock_quantity' => 0, 'price' => 100000]);
