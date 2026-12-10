@@ -21,4 +21,9 @@ final readonly class LlmRequest
     {
         return new self($this->feature, $messages, $this->system, $this->maxTokens, $this->temperature, $this->model);
     }
+
+    public function withSystem(?string $system): self
+    {
+        return new self($this->feature, $this->messages, $system, $this->maxTokens, $this->temperature, $this->model);
+    }
 }

@@ -93,6 +93,41 @@ class GatewayAndDriversTest extends AiTestCase
         $this->assertSame('error', AiUsageLog::first()->status);
     }
 
+    public function test_system_prompt_is_redacted_and_capped(): void
+    {
+        config(['ai.limits.max_input_chars' => 100]);
+        $request = new LlmRequest('t', [['role' => 'user', 'content' => 'hi']], system: 'Liên hệ 0912345678 '.str_repeat('x', 500));
+
+        app(AiGateway::class)->complete($request);
+
+        $system = $this->llm->requests[0]->system;
+        $this->assertStringNotContainsString('0912345678', $system);
+        $this->assertLessThanOrEqual(100, mb_strlen($system));
+    }
+
+    public function test_embedding_paths_respect_the_kill_switch(): void
+    {
+        $this->embedder->calls = 0;
+        config(['ai.enabled' => false]);
+
+        try {
+            app(\App\Services\Ai\Retriever::class)->retrieve('products', 'camera đẹp');
+            $this->fail('Retriever phải bị chặn khi AI tắt.');
+        } catch (AiDisabledException) {
+        }
+
+        $this->assertSame(0, $this->embedder->calls, 'Không được gọi embedding khi AI tắt.');
+    }
+
+    public function test_empty_provider_reply_is_an_error(): void
+    {
+        Http::fake(['*' => Http::response(['content' => [], 'usage' => []])]);
+        $client = new AnthropicClient(['base_url' => 'https://x.test', 'api_key' => 'k', 'model' => 'm', 'version' => 'v'], 5, 10);
+
+        $this->expectException(AiException::class);
+        $client->complete(new LlmRequest('t', [['role' => 'user', 'content' => 'hi']]));
+    }
+
     public function test_redactor_leaves_normal_text_alone(): void
     {
         $this->assertSame('iPhone 15 giá 20 triệu', (new PiiRedactor)->redact('iPhone 15 giá 20 triệu'));
@@ -170,7 +205,7 @@ class GatewayAndDriversTest extends AiTestCase
     public function test_new_provider_can_be_plugged_in_without_touching_core(): void
     {
         config(['ai.llm.driver' => 'custom']);
-        $manager = new AiManager;
+        $manager = app(AiManager::class); // dùng bản đã đăng ký trong container, như production
         $manager->extend('llm', 'custom', fn () => $this->llm);
 
         $this->assertSame($this->llm, $manager->llm());

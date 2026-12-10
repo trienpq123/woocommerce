@@ -93,6 +93,8 @@ class Indexer
             return 0;
         }
 
+        AiGateway::assertEnabled(); // nhúng cũng là gửi dữ liệu ra ngoài
+
         $items = array_merge(...array_values($pending));
         // Che PII trước khi gửi tới dịch vụ embedding (mô tả do admin nhập có thể chứa SĐT, email).
         $vectors = $this->embedder->embed(array_map(fn ($i) => $this->redactor->redact($i[0]->content), $items));

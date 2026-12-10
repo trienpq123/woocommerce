@@ -21,6 +21,8 @@ class Retriever
      */
     public function retrieve(string $collection, string $query, ?int $limit = null, ?float $minScore = null, array $filter = []): array
     {
+        AiGateway::assertEnabled(); // công tắc tắt thì câu hỏi cũng không được gửi tới dịch vụ embedding
+
         $query = trim($this->redactor->redact($query));
         if ($query === '') {
             return [];

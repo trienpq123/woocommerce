@@ -133,8 +133,7 @@ class VectorStoreAndIndexerTest extends AiTestCase
 
         $this->app->make(Indexer::class)->indexCollection('test');
 
-        $this->assertStringNotContainsString('0912345678', implode(' ', $captured));
-        $this->assertStringNotContainsString('ban@shop.vn', implode(' ', $captured));
+        $this->assertSame(['Liên hệ [phone] hoặc [email] để đặt hàng'], $captured);
     }
 
     public function test_fresh_rebuilds_and_store_delete_by_source(): void

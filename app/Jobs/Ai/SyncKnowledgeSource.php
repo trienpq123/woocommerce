@@ -16,6 +16,9 @@ class SyncKnowledgeSource implements ShouldQueue
 
     public int $tries = 3;
 
+    /** Giãn thời gian thử lại để qua được sự cố ngắn của dịch vụ embedding. */
+    public array $backoff = [30, 120];
+
     public function __construct(public string $collection, public string $sourceId)
     {
         $this->afterCommit();

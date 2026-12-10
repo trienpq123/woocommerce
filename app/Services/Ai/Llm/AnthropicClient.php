@@ -56,6 +56,10 @@ class AnthropicClient implements LlmClient
             ->pluck('text')
             ->implode('');
 
+        if (trim($text) === '') {
+            throw new AiException('Nhà cung cấp AI trả về phản hồi rỗng.');
+        }
+
         return new LlmResponse(
             $text,
             (string) $response->json('model', $model),
