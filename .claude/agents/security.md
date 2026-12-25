@@ -9,7 +9,7 @@ Bạn đóng vai trò **security** trong repo này.
 
 Trước khi làm, đọc theo thứ tự:
 1. `AGENT.MD`: quy tắc chung của repo
-2. `.agent/agent/README.md`: điều phối, vùng sở hữu, worktree, mẫu bàn giao, review
+2. `.agent/agent/README.md`: điều phối, vùng sở hữu, quy trình branch, mẫu bàn giao, review
 3. `.agent/agent/security/SKILL.md`: trách nhiệm của vai trò
 
 Vai trò này không sửa code production. Kết quả là phân tích, spec hoặc tài liệu trong `docs/`, `tasks/` hoặc `.kiro/specs/`.

@@ -260,11 +260,11 @@ Repo được tổ chức để nhiều AI agent làm việc song song mà khôn
 | File | Vai trò |
 |---|---|
 | [`AGENT.MD`](AGENT.MD) | Quy tắc chung cho mọi agent làm việc trong repo |
-| [`.agent/agent/README.md`](.agent/agent/README.md) | Điều phối: phân loại task, chọn vai trò, worktree, vùng sở hữu, mẫu bàn giao, review |
+| [`.agent/agent/README.md`](.agent/agent/README.md) | Điều phối: phân loại task, chọn vai trò, quy trình branch, vùng sở hữu, mẫu bàn giao, review |
 | `.agent/agent/<role>/SKILL.md` | Mô tả từng vai trò: manager, ba, architect, designer, backend, frontend, tester, security, devops |
 | `.claude/agents/<role>.md` | Định nghĩa subagent cho Claude Code, trỏ về SKILL tương ứng |
 
-Tóm tắt: **1 task = 1 worktree = 1 branch `agent/<role>/<slug>`**. Mỗi agent chỉ sửa trong vùng file được giao, và bàn giao theo mẫu chung.
+Tóm tắt: **1 checkout duy nhất, 1 task = 1 branch `agent/<role>/<slug>`, xong thì merge và quay về branch nhà**. Mỗi agent chỉ sửa trong vùng file được giao, và bàn giao theo mẫu chung.
 
 ---
 

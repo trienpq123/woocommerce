@@ -17,7 +17,7 @@ npm run build                     # kiểm tra asset frontend
 ```
 
 ## Bắt buộc
-1. **Một task, một worktree, một branch** `agent/<role>/<slug>`. Chỉ sửa file trong vùng sở hữu (README agent, mục 5). File nóng (`routes/*`, `composer.*`, `package*.json`, `bootstrap/app.php`, ServiceProvider) chỉ sửa khi được manager giao.
+1. **Một checkout duy nhất, một task một branch** `agent/<role>/<slug>`. Chỉ sửa file trong vùng sở hữu (README agent, mục 5). File nóng (`routes/*`, `composer.*`, `package*.json`, `bootstrap/app.php`, ServiceProvider) chỉ sửa khi được manager giao.
 2. Tiền, tồn kho, coupon, thanh toán: phải có transaction, khóa dòng khi cần, idempotent với IPN, và có test.
 3. Không commit `.env` hay secret. Không dùng `git stash` trần. Không force push, không merge vào `main` nếu chưa được duyệt.
 4. Báo cáo trung thực: chỉ ghi "đã test" khi đã chạy thật; nêu rõ giả định và phần chưa kiểm chứng.

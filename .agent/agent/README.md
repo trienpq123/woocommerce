@@ -6,7 +6,7 @@ Mọi vai trò trong `.agent/agent/<role>/SKILL.md` đều đọc file này trư
 
 ## 1. Danh sách vai trò
 
-| Vai trò | Khi nào dùng | Sửa code? | Worktree riêng? |
+| Vai trò | Khi nào dùng | Sửa code? | Branch riêng? |
 |---|---|---|---|
 | `manager` | Mọi task từ M trở lên; là đầu mối với người dùng | Không (chỉ docs điều phối) | Không, chạy ở session chính |
 | `ba` | Yêu cầu mơ hồ, nhiều luồng nghiệp vụ, cần tiêu chí nghiệm thu | Không | Không |
@@ -54,9 +54,9 @@ Chỉ đọc SKILL.md của vai trò liên quan. Nếu runtime có skill ngoài 
 
 ## 3. Phân loại tác vụ
 
-| Cỡ | Dấu hiệu | Vai trò tối thiểu | Worktree |
+| Cỡ | Dấu hiệu | Vai trò tối thiểu | Branch |
 |---|---|---|---|
-| **XS** | Sửa chữ, config, typo; ≤ 1 file | 1 agent (backend hoặc frontend) | Không bắt buộc |
+| **XS** | Sửa chữ, config, typo; ≤ 1 file | 1 agent (backend hoặc frontend) | Tùy |
 | **S** | Bug trong 1 module, không đổi schema | backend hoặc frontend, tự viết test | 1 |
 | **M** | Feature trong 1 domain, có migration hoặc UI mới | manager + backend + frontend + tester (+ ba nếu yêu cầu chưa rõ) | 1 cho mỗi vai trò sửa code |
 | **L** | Xuyên domain, đổi kiến trúc, tiền/auth, tích hợp ngoài | manager + ba + architect + các lead + tester + security (+ devops nếu ảnh hưởng deploy) | 1 cho mỗi vai trò sửa code |
@@ -65,31 +65,26 @@ Chỉ đọc SKILL.md của vai trò liên quan. Nếu runtime có skill ngoài 
 
 ---
 
-## 4. Worktree và branch
+## 4. Một checkout, nhiều branch
 
-**Nguyên tắc: 1 task × 1 vai trò sửa code = 1 branch, và mỗi thời điểm 1 worktree chỉ làm 1 task.**
+**Nguyên tắc: chỉ làm trên MỘT checkout duy nhất của repo. Mỗi task = một branch `agent/<role>/<slug>`. Làm xong thì merge rồi quay về branch nhà.** Không tạo thêm worktree, không clone repo ra thư mục khác (tránh trùng source, trùng `vendor`, lệch autoload).
 
-### Worktree cố định theo vai trò ("bàn làm việc")
-
-Nằm cạnh checkout chính, trong `/Users/admin/orca/workspaces/woocommerce/`:
-
-| Worktree | Vai trò | Branch chờ (khi rảnh) |
-|---|---|---|
-| `wt-backend` | backend | `agent/backend/idle` |
-| `wt-frontend` | frontend | `agent/frontend/idle` |
-| `wt-tester` | tester | `agent/tester/idle` |
-| `wt-devops` | devops | `agent/devops/idle` |
-
-Nhận task mới trong worktree của vai trò mình:
+Quy trình cho mỗi task:
 
 ```bash
-cd ../wt-<role>
-git fetch origin 2>/dev/null; git switch -c agent/<role>/<slug> <base>   # base mặc định: main-2
-# ... làm, commit ...
-git switch agent/<role>/idle                                              # trả bàn khi xong
+git fetch origin
+git switch <branch-nhà>; git merge --ff-only origin/main      # đồng bộ trước khi bắt đầu
+git switch -c agent/<role>/<slug>                             # mở branch cho task
+# ... làm, test, commit ...
+git push -u origin agent/<role>/<slug>                        # mở PR vào main
+# sau khi PR được duyệt và merge:
+git switch <branch-nhà>; git fetch origin --prune; git merge --ff-only origin/main
+git branch -d agent/<role>/<slug>                             # dọn branch đã merge
 ```
 
-Nếu cần 2 task cùng vai trò chạy song song, tạo thêm worktree tạm `wt-<role>-<slug>` và xóa sau khi merge.
+- `<branch-nhà>` là branch đang được checkout sẵn trong thư mục làm việc (ví dụ `main-2`), luôn giữ trùng `origin/main`. Không commit trực tiếp lên branch nhà.
+- Task phụ thuộc task trước chưa merge: tạo branch mới từ branch trước (`git switch -c agent/<role>/<slug> agent/<role>/<task-truoc>`), PR đặt base là branch trước. Nên ưu tiên merge task trước rồi mới làm tiếp để PR gọn.
+- Một thời điểm chỉ một task sửa code trong checkout. Subagent dùng cùng checkout này, nên chỉ chạy tuần tự khi cùng sửa code; agent chỉ đọc (ba, architect, designer, security) chạy song song được.
 
 ### Model theo vai trò (`.claude/agents/*.md`)
 
@@ -107,25 +102,18 @@ Chỉ override lên opus cho một lần chạy khi thiết kế lại luồng t
 2. **Tối đa 2 agent chạy cùng lúc.** Chỉ song song khi hai việc thật sự độc lập.
 3. **Gộp vai trò theo feature.** Một agent `backend` làm luôn view và test của feature nhỏ, thay vì tách 3 agent.
 4. **Commit sau mỗi bước chạy được,** để hết hạn mức giữa chừng không mất việc.
-5. **Bị ngắt thì không resume agent có ngữ cảnh lớn.** Session chính xem `git status` trong worktree, chạy test, rồi tự hoàn tất hoặc giao agent mới với phạm vi hẹp.
+5. **Bị ngắt thì không resume agent có ngữ cảnh lớn.** Session chính xem `git status` trên branch đang làm, chạy test, rồi tự hoàn tất hoặc giao agent mới với phạm vi hẹp.
 6. **Prompt nêu sẵn `file:dòng`** để agent không khảo sát lại cả repo. Không audit toàn repo lần nữa: dùng `docs/board.md`.
 7. **Bàn giao tối đa 20 dòng:** kết quả, lệnh kiểm chứng, rủi ro, việc cần người khác.
 
 ### Quy ước chung
 
 - Tên branch: `agent/<role>/<task-slug>`, ví dụ `agent/backend/fix-stock-race`, `agent/frontend/wishlist-ui`.
-- Base: branch tích hợp người dùng chỉ định (hiện tại là `main-2`, nơi chứa bộ quy tắc agent). PR đích là `main`.
-- Tạo worktree tạm (khi cần thêm):
-  ```bash
-  ROOT=/Users/admin/orca/workspaces/woocommerce
-  git worktree add $ROOT/wt-<role>-<slug> -b agent/<role>/<slug> main-2
-  cd $ROOT/wt-<role>-<slug> && cp -c -R $ROOT/vendor vendor && composer dump-autoload -q && cp $ROOT/.env .env
-  ```
-- **Không symlink `vendor/`.** Autoload của Composer giải symlink, nên worktree sẽ chạy code `app/` của checkout gốc thay vì code của chính nó, khiến test sai. Phải dùng bản clone APFS (`cp -c`, gần như không tốn dung lượng) rồi chạy `composer dump-autoload`. Kiểm tra bằng: `php -r 'require "vendor/autoload.php"; echo (new ReflectionClass(App\Models\Orders::class))->getFileName();'`. Kết quả phải là đường dẫn của worktree hiện tại.
-- **Không dùng `isolation: worktree` của Claude Code** cho repo này. Nó tạo worktree từ `main` (chưa có bộ quy tắc agent) và không có `vendor`. Subagent làm việc trong worktree cố định `wt-<role>` theo đường dẫn tuyệt đối.
-- **Không** dùng `git stash` trần (stash dùng chung giữa các worktree). Muốn cất tạm thì dùng WIP commit.
-- Agent không tự merge vào `main`; chỉ commit trên branch của mình. Merge hoặc PR do manager hoặc người dùng quyết định.
-- Khi bàn giao, worktree phải sạch: đã commit hết hoặc đã ghi rõ phần chưa commit.
+- Base: `main` (đồng bộ qua branch nhà). PR đích là `main`.
+- **Không** tạo worktree hay clone thêm, **không** dùng `isolation: worktree` của Claude Code. Chỉ có một `vendor/` và một `.env`.
+- **Không** dùng `git stash` trần. Muốn cất tạm thì dùng WIP commit.
+- Agent không tự merge vào `main`; chỉ commit trên branch của mình. Merge do người dùng duyệt.
+- Khi bàn giao, working tree phải sạch: đã commit hết hoặc đã ghi rõ phần chưa commit.
 
 ---
 
