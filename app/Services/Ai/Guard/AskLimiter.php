@@ -12,11 +12,12 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 class AskLimiter
 {
-    public function hit(string $actor, string $feature): void
+    /** Mỗi tính năng có thể truyền hạn mức riêng (vd. tìm kiếm cần thoáng hơn chatbot); bỏ trống thì dùng `ai.guard.*`. */
+    public function hit(string $actor, string $feature, ?int $perMinute = null, ?int $perDay = null): void
     {
         $tiers = [
-            'minute' => [(int) config('ai.guard.per_minute'), 60],
-            'day' => [(int) config('ai.guard.per_day'), 86400],
+            'minute' => [$perMinute ?? (int) config('ai.guard.per_minute'), 60],
+            'day' => [$perDay ?? (int) config('ai.guard.per_day'), 86400],
         ];
 
         foreach ($tiers as $name => [$max, $decay]) {

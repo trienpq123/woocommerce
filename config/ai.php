@@ -69,6 +69,14 @@ return [
         'allowed_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('AI_ALLOWED_HOSTS', ''))))),
     ],
 
+    // Tìm kiếm ngữ nghĩa trên storefront (A2). Tắt mặc định: bật khi đã chạy `ai:index products` và `ai:eval products` đạt.
+    'search' => [
+        'enabled' => (bool) env('AI_SEMANTIC_SEARCH', false),
+        'limit' => 100,       // số ứng viên lấy từ chỉ mục; bộ lọc của khách áp SAU bước này nên cần dư để lọc xong vẫn còn đủ kết quả
+        'per_minute' => 20,   // thoáng hơn chatbot vì mỗi lần tìm chỉ tốn một lượt embedding
+        'per_day' => 300,
+    ],
+
     // Mỗi nguồn tri thức = một "collection". Thêm tính năng mới: viết class implement
     // App\Contracts\Ai\KnowledgeSource rồi khai báo vào đây.
     'knowledge' => [

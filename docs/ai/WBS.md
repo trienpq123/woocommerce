@@ -62,7 +62,7 @@ Mỗi tính năng dùng nền ở mục 1. "Phụ thuộc" chỉ liệt kê ph�
 
 | ID | Việc | Công sức | Phụ thuộc | Nghiệm thu | Điểm | Trạng thái |
 |---|---|---|---|---|---|---|
-| A2 | Tìm kiếm ngữ nghĩa trên storefront | M | C4 | Câu hỏi tự nhiên trả đúng sản phẩm trong top 5 ở bộ câu hỏi mẫu; có chế độ tìm thường khi AI tắt | | todo |
+| A2 | Tìm kiếm ngữ nghĩa trên storefront | M | C4 | Câu hỏi tự nhiên trả đúng sản phẩm trong top 5 ở bộ câu hỏi mẫu; có chế độ tìm thường khi AI tắt (Đã làm: `Search/SemanticProductSearch.php`, nối vào `ProductCatalogService::search`. Bật bằng `AI_SEMANTIC_SEARCH=true`. Cần `AI_ENABLED=true` **và** `AI_SEMANTIC_SEARCH=true`, rồi `ai:index products` và `ai:eval products` đạt trước khi bật cho khách; chưa đo với embedding thật) | | review |
 | A1 | Chatbot tư vấn sản phẩm | M | C3, C4 | Trả lời chỉ dựa trên sản phẩm có thật, có link; không có dữ liệu thì nói không biết | | todo |
 | A4 | Hỏi đáp trên trang sản phẩm | S | A1 | Chỉ dùng thông số và review của sản phẩm đó | | todo |
 | A6 | Trợ lý chính sách (bảo hành, đổi trả, giao hàng, trả góp) | S | Nguồn `PolicyKnowledge`; **chủ shop cung cấp nội dung chính sách** | Trích đúng điều khoản, không tự bịa cam kết | | todo |
@@ -106,7 +106,7 @@ Mỗi tính năng dùng nền ở mục 1. "Phụ thuộc" chỉ liệt kê ph�
 
 ## 4. Thứ tự đề xuất
 
-`Nền + C4 + C3 (đã xong)` → `A2` → `A1 + A4 + A6` → `B1/B2/B4/B5` → đợt 3 → đợt 4.
+`Nền + C4 + C3 (đã xong)` → `A2 (đang review)` → `A1 + A4 + A6` → `B1/B2/B4/B5` → đợt 3 → đợt 4.
 Lý do: A2 dùng trực tiếp `Retriever` nên kiểm chứng sớm chất lượng embedding thật; A1/A4/A6 dùng `RagAnswerer`; đợt 2 nằm ở admin nên rủi ro với khách bằng 0.
 
 ## 5. Câu hỏi mở
