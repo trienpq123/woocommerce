@@ -29,11 +29,21 @@ class AiEvalCommand extends Command
             return self::FAILURE;
         }
 
-        $threshold = (float) $this->option('min-hit-rate');
-        if ($threshold < 0 || $threshold > 1) {
-            $this->error('--min-hit-rate phải nằm trong khoảng 0 đến 1.');
+        $threshold = $this->option('min-hit-rate');
+        if (! is_numeric($threshold) || $threshold < 0 || $threshold > 1) {
+            $this->error('--min-hit-rate phải là số từ 0 đến 1.');
 
             return self::FAILURE;
+        }
+        $threshold = (float) $threshold;
+
+        foreach (['k' => 1, 'min-score' => null] as $name => $min) {
+            $v = $this->option($name);
+            if ($v !== null && (! is_numeric($v) || ($min !== null && $v < $min))) {
+                $this->error("--$name phải là số".($min !== null ? ' nguyên dương' : '').'.');
+
+                return self::FAILURE;
+            }
         }
 
         $path = $this->option('file') ?: resource_path("ai/eval/$collection.json");
@@ -69,7 +79,7 @@ class AiEvalCommand extends Command
                 '  %s %s %s',
                 $r['passed'] ? '<info>OK  </info>' : '<error>FAIL</error>',
                 $r['rank'] ? "(hạng {$r['rank']})" : ($r['case']->isNegative() ? '(ngoài phạm vi)' : '(không thấy)'),
-                \Symfony\Component\Console\Formatter\OutputFormatter::escape($r['case']->label ?? $r['case']->question),
+                \Symfony\Component\Console\Formatter\OutputFormatter::escape($r['case']->label ?: $r['case']->question),
             ));
             if (! $r['passed']) {
                 $this->line('       trả về: '.($r['hits'] === [] ? '(không có kết quả vượt ngưỡng)' : '#'.implode(', #', $r['hits'])));

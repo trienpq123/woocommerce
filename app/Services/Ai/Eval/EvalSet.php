@@ -35,17 +35,26 @@ final class EvalSet
                 throw new InvalidArgumentException("Câu #$n: thiếu 'question'.");
             }
 
-            $expect = $row['expect'] ?? [];
-            if (! is_array($expect)) {
+            if (! array_key_exists('expect', $row)) {
+                throw new InvalidArgumentException("Câu #$n: thiếu 'expect' (dùng [] nếu đây là câu ngoài phạm vi).");
+            }
+            $expect = $row['expect'];
+            if (! is_array($expect) || ! array_is_list($expect)) {
                 throw new InvalidArgumentException("Câu #$n: 'expect' phải là danh sách.");
             }
             foreach ($expect as $matcher) {
-                if (! is_array($matcher) || $matcher === [] || array_filter($matcher, fn ($v) => ! is_scalar($v)) !== []) {
-                    throw new InvalidArgumentException("Câu #$n: mỗi phần tử 'expect' phải là object khác rỗng, giá trị là chuỗi/số.");
+                if (! is_array($matcher) || $matcher === [] || array_is_list($matcher)
+                    || array_filter($matcher, fn ($v) => ! is_string($v) && ! is_int($v) && ! is_float($v)) !== []) {
+                    throw new InvalidArgumentException("Câu #$n: mỗi phần tử 'expect' phải là object khác rỗng, giá trị là chuỗi hoặc số.");
                 }
             }
 
-            $cases[] = new EvalCase($question, array_values($expect), isset($row['label']) ? (string) $row['label'] : null);
+            $label = $row['label'] ?? null;
+            if ($label !== null && ! is_string($label)) {
+                throw new InvalidArgumentException("Câu #$n: 'label' phải là chuỗi.");
+            }
+
+            $cases[] = new EvalCase($question, $expect, $label !== null && trim($label) !== '' ? $label : null);
         }
 
         return $cases;

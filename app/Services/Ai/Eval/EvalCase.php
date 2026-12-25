@@ -29,7 +29,10 @@ final readonly class EvalCase
     {
         foreach ($this->expect as $matcher) {
             foreach ($matcher as $key => $value) {
-                $actual = $key === 'sourceId' ? $hit->sourceId : ($hit->metadata[$key] ?? null);
+                if ($key !== 'sourceId' && ! array_key_exists($key, $hit->metadata)) {
+                    continue 2; // thiếu khóa thì không bao giờ khớp, kể cả khi đáp án mong đợi là chuỗi rỗng
+                }
+                $actual = $key === 'sourceId' ? $hit->sourceId : $hit->metadata[$key];
                 if ((string) $actual !== (string) $value) {
                     continue 2;
                 }

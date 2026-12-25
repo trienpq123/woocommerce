@@ -40,6 +40,7 @@ class RetrievalEvalTest extends AiTestCase
         $this->assertTrue($case->matches($this->hit('9')), 'khớp một trong các bộ là đủ');
         $this->assertFalse($case->matches($this->hit('1', ['slug' => 'b'])));
         $this->assertFalse((new EvalCase('q', [['missing' => 'x']]))->matches($this->hit('1')), 'khóa không có trong metadata không được coi là khớp');
+        $this->assertFalse((new EvalCase('q', [['missing' => '']]))->matches($this->hit('1')), 'thiếu khóa không khớp với chuỗi rỗng');
     }
 
     public function test_eval_set_rejects_malformed_input_with_case_number(): void
@@ -50,7 +51,11 @@ class RetrievalEvalTest extends AiTestCase
             '{"cases": [{"question": "ok", "expect": []}, {"expect": []}]}' => 'Câu #2',
             '{"cases": [{"question": "ok", "expect": "x"}]}' => 'Câu #1',
             '{"cases": [{"question": "ok", "expect": [{}]}]}' => 'khác rỗng',
-            '{"cases": [{"question": "ok", "expect": [{"a": [1]}]}]}' => 'chuỗi/số',
+            '{"cases": [{"question": "ok", "expect": [{"a": [1]}]}]}' => 'chuỗi hoặc số',
+            '{"cases": [{"question": "ok"}]}' => "thiếu 'expect'",
+            '{"cases": [{"question": "ok", "expect": [["a"]]}]}' => 'khác rỗng',
+            '{"cases": [{"question": "ok", "expect": [{"a": true}]}]}' => 'chuỗi hoặc số',
+            '{"cases": [{"question": "ok", "expect": [], "label": {"x": 1}}]}' => "'label'",
         ] as $json => $message) {
             try {
                 EvalSet::fromJson($json);
@@ -116,6 +121,9 @@ class RetrievalEvalTest extends AiTestCase
         $this->artisan('ai:eval', ['collection' => 'nope'])->assertExitCode(1);
         $this->artisan('ai:eval', ['collection' => 'products', '--file' => '/khong/co/file.json'])->assertExitCode(1);
         $this->artisan('ai:eval', ['collection' => 'products', '--min-hit-rate' => 2])->assertExitCode(1);
+        $this->artisan('ai:eval', ['collection' => 'products', '--min-hit-rate' => 'oops'])->assertExitCode(1);
+        $this->artisan('ai:eval', ['collection' => 'products', '--k' => 'abc'])->assertExitCode(1);
+        $this->artisan('ai:eval', ['collection' => 'products', '--min-score' => 'x'])->assertExitCode(1);
 
         $file = tempnam(sys_get_temp_dir(), 'eval');
         file_put_contents($file, json_encode(['cases' => [['question' => 'chụp đêm', 'expect' => []]]]));
