@@ -29,7 +29,7 @@ class AiAskCommand extends Command
                 $hits = $retriever->retrieve($collection, $question);
                 $answer = null;
             } else {
-                $answer = $rag->answer($collection, $question);
+                $answer = $rag->answer($collection, $question, ['internal' => true]);
                 $hits = $answer->sources;
                 $this->line(\Symfony\Component\Console\Formatter\OutputFormatter::escape($answer->text));
                 $this->newLine();
