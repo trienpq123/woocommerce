@@ -12,7 +12,17 @@ class FakeLlmClient implements LlmClient
     /** @var list<LlmRequest> */
     public array $requests = [];
 
+    private ?string $fixed = null;
+
     public function __construct(private string $reply = '[fake] ') {}
+
+    /** Ép câu trả lời cố định (không kèm nội dung prompt), để test cách xử lý đầu ra của LLM. */
+    public function respondWith(string $text): static
+    {
+        $this->fixed = $text;
+
+        return $this;
+    }
 
     public function driver(): string
     {
@@ -24,6 +34,6 @@ class FakeLlmClient implements LlmClient
         $this->requests[] = $request;
         $last = $request->messages[array_key_last($request->messages)]['content'] ?? '';
 
-        return new LlmResponse($this->reply.mb_substr($last, 0, 200), 'fake', 10, 5);
+        return new LlmResponse($this->fixed ?? $this->reply.mb_substr($last, 0, 200), 'fake', 10, 5);
     }
 }

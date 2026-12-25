@@ -58,6 +58,15 @@ return [
         'max_question_chars' => 1000,                      // cắt câu hỏi của khách
     ],
 
+    // Lớp bảo vệ cho tính năng hướng khách (xem app/Services/Ai/Guard).
+    'guard' => [
+        'per_minute' => (int) env('AI_GUARD_PER_MINUTE', 5),   // lượt hỏi/phút/người (0 = không giới hạn)
+        'per_day' => (int) env('AI_GUARD_PER_DAY', 50),        // lượt hỏi/ngày/người
+        'max_output_chars' => 2000,
+        // Tên miền được phép xuất hiện trong liên kết của câu trả lời (ngoài APP_URL).
+        'allowed_hosts' => array_filter(explode(',', (string) env('AI_ALLOWED_HOSTS', ''))),
+    ],
+
     // Mỗi nguồn tri thức = một "collection". Thêm tính năng mới: viết class implement
     // App\Contracts\Ai\KnowledgeSource rồi khai báo vào đây.
     'knowledge' => [

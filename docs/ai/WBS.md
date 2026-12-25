@@ -37,7 +37,7 @@ Nhánh `feature/ai-foundation`. Cấu hình ở `config/ai.php`, mã ở `app/Se
 
 | ID | Việc | Công sức | Ghi chú |
 |---|---|---|---|
-| C3 | Lớp bảo vệ nâng cao: giới hạn lượt hỏi theo người dùng/IP (`RateLimiter`), lọc đầu ra, chặn chủ đề ngoài phạm vi | M | Cần cho mọi tính năng hướng khách |
+| C3 | Lớp bảo vệ nâng cao: giới hạn lượt hỏi theo người dùng/IP (`RateLimiter`), lọc đầu ra, chặn chủ đề ngoài phạm vi | M (**done**) | `app/Services/Ai/Guard/`. Tính năng hướng khách bắt buộc truyền `actor` cho `RagAnswerer`. Còn thiếu khi có endpoint: cấu hình trusted proxies, trả HTTP 429 |
 | C4 | Bộ câu hỏi mẫu + lệnh `ai:eval` chấm tự động (đúng sản phẩm có nằm trong top-k không) | S (**done**) | `app/Services/Ai/Eval/`, `AiEvalCommand.php`, mẫu ở `docs/ai/eval/products.example.json`. Dùng: `cp docs/ai/eval/products.example.json resources/ai/eval/products.json` (sửa slug cho đúng shop) rồi `php artisan ai:eval products` |
 | C5 | Trang admin xem chi phí và số lượt gọi theo tính năng | S | Dữ liệu đã có ở `ai_usage_logs` |
 | C6 | Driver kho vector ngoài (Qdrant/Meilisearch) | M | Chỉ làm khi vượt vài nghìn tài liệu |
@@ -106,7 +106,7 @@ Mỗi tính năng dùng nền ở mục 1. "Phụ thuộc" chỉ liệt kê ph�
 
 ## 4. Thứ tự đề xuất
 
-`Nền + C4 (đã xong)` → `C3` → `A2` → `A1 + A4 + A6` → `B1/B2/B4/B5` → đợt 3 → đợt 4.
+`Nền + C4 + C3 (đã xong)` → `A2` → `A1 + A4 + A6` → `B1/B2/B4/B5` → đợt 3 → đợt 4.
 Lý do: A2 dùng trực tiếp `Retriever` nên kiểm chứng sớm chất lượng embedding thật; A1/A4/A6 dùng `RagAnswerer`; đợt 2 nằm ở admin nên rủi ro với khách bằng 0.
 
 ## 5. Câu hỏi mở
