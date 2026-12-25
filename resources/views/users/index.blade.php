@@ -33,6 +33,10 @@
 
   @include('users.components.footer')
 
+  @if (config('ai.enabled') && config('ai.chat.enabled'))
+    @include('users.partials.ai-chat')
+  @endif
+
   {{-- Auth modal (guest login popup) --}}
   @include('users.partials.auth-modal')
 
