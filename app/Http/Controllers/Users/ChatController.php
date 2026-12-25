@@ -17,8 +17,6 @@ class ChatController extends Controller
 
     public function ask(ChatRequest $request): JsonResponse
     {
-        abort_unless(config('ai.enabled') && config('ai.chat.enabled'), 404); // tắt thì như thể không tồn tại
-
         try {
             $reply = $this->chat->ask($request->validated('message'), AiActor::fromRequest($request));
         } catch (AiRateLimitedException $e) {

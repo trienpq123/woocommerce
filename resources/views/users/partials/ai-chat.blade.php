@@ -1,6 +1,6 @@
 {{-- Khung chat tư vấn (A1). Chỉ được include khi AI_ENABLED và AI_CHATBOT bật. Mọi chữ hiển thị đi qua x-text (đã escape). --}}
 <div x-data="aiChat('{{ route('ai.chat') }}')" x-cloak class="ai-chat">
-  <button type="button" class="ai-chat__fab" @click="open = !open" :aria-expanded="open" aria-label="Mở trợ lý tư vấn">
+  <button type="button" class="ai-chat__fab" @click="open = !open" :aria-expanded="open" :aria-label="open ? 'Đóng trợ lý tư vấn' : 'Mở trợ lý tư vấn'">
     <span x-show="!open">Tư vấn AI</span><span x-show="open">Đóng</span>
   </button>
 
@@ -8,7 +8,7 @@
     <header class="ai-chat__head">Trợ lý tư vấn</header>
     <p class="ai-chat__note">Trợ lý AI có thể nhầm. Vui lòng kiểm tra lại giá và thông số ở trang sản phẩm.</p>
 
-    <div class="ai-chat__log" x-ref="log">
+    <div class="ai-chat__log" x-ref="log" role="log" aria-live="polite">
       <template x-for="(m, i) in messages" :key="i">
         <div :class="m.role === 'user' ? 'ai-chat__msg ai-chat__msg--user' : 'ai-chat__msg'">
           <p x-text="m.text"></p>
@@ -31,7 +31,7 @@
     </div>
 
     <form @submit.prevent="send()" class="ai-chat__form">
-      <input type="text" x-model="draft" maxlength="1000" placeholder="Ví dụ: máy nào chụp đêm đẹp?" :disabled="loading" autocomplete="off">
+      <input type="text" x-model="draft" aria-label="Câu hỏi tư vấn" maxlength="1000" placeholder="Ví dụ: máy nào chụp đêm đẹp?" :disabled="loading" autocomplete="off">
       <button type="submit" :disabled="loading || draft.trim().length < 2">Gửi</button>
     </form>
   </section>

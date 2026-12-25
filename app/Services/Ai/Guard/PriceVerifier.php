@@ -56,10 +56,29 @@ class PriceVerifier
             $out[] = $base;
         }
 
-        // 2) Số trần: nhóm nghìn ≥ 1.000.000 ("9.990.000") hoặc 6–9 chữ số liền không bắt đầu bằng 0 ("9990000"); không dính chữ cái phía sau
-        preg_match_all('/(?<![\p{L}\p{N}.,])(\d{1,3}(?:[.,]\d{3}){2,}|[1-9]\d{5,8})(?![\p{L}\p{N}]|[.,]\d)/u', $text, $m);
+        // 2) Số trần: có dấu phân nhóm nghìn ("250.000", "9.990.000") hoặc 6–9 chữ số liền không bắt đầu bằng 0 ("9990000");
+        //    không dính chữ cái phía sau (nên "5.000 mAh" không bị nhầm là giá)
+        preg_match_all('/(?<![\p{L}\p{N}.,])(\d{1,3}(?:[.,]\d{3})+|[1-9]\d{5,8})(?![\p{L}\p{N}]|[.,]\d)(?!\s*(?:mah|mp|hz|ghz|mhz|gb|mb|tb|kb|w|mm|cm|kg|g|nits|ppi|inch|lượt|lần|người|sản phẩm|đánh giá|bình luận)(?![\p{L}]))/u', $text, $m);
         foreach ($m[1] as $bare) {
             $out[] = (float) preg_replace('/\D/', '', $bare);
+        }
+
+        // 3a) Số bằng chữ có "trăm": "hai trăm nghìn", "hai trăm năm mươi nghìn", "một trăm triệu"
+        $w = implode('|', array_keys(self::WORDS));
+        $composite = '/(?<![\p{L}])('.$w.')\s+tr[aă]m(?:\s+(m[uư][oờ]i|(?:'.$w.')\s+m[uư][oơ]i)(?:\s+('.$w.'))?|\s+l[eẻ]\s+('.$w.'))?\s*(tri[eệ]u|ngh[iì]n|ng[aà]n)/u';
+        preg_match_all($composite, $text, $m, PREG_SET_ORDER);
+        foreach ($m as $x) {
+            $tens = 0;
+            if (! empty($x[2])) {
+                $tens = str_starts_with($x[2], 'm') ? 10 : (self::WORDS[trim(explode(' ', $x[2])[0])] * 10);
+            }
+            $ones = ! empty($x[3]) ? self::WORDS[$x[3]] : (! empty($x[4]) ? self::WORDS[$x[4]] : 0);
+            $out[] = (self::WORDS[$x[1]] * 100 + $tens + $ones) * $this->multiplier($x[5]);
+        }
+        // Còn "trăm ... nghìn/triệu" mà không đọc được theo mẫu trên: không đoán, coi là chưa xác minh (không khớp giá nào).
+        $unparsed = preg_match_all('/tr[aă]m.{0,30}?(tri[eệ]u|ngh[iì]n|ng[aà]n)/u', $text) - count($m);
+        for ($i = 0; $i < $unparsed; $i++) {
+            $out[] = -1.0;
         }
 
         // 3) Số bằng chữ: "chín triệu", "chín triệu rưỡi", "hai trăm nghìn" (chỉ các dạng thông dụng)

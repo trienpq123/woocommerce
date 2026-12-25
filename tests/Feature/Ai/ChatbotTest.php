@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Contracts\Ai\LlmClient;
 use App\Enums\ProductStatus;
 use App\Models\Product;
 use App\Services\Ai\Chat\ProductChatService;
@@ -182,6 +183,35 @@ class ChatbotTest extends AiTestCase
         $this->assertArrayHasKey('message', $res->json());
     }
 
+    public function test_provider_error_gives_a_generic_503_that_leaks_nothing(): void
+    {
+        $this->app->instance(LlmClient::class, new class implements LlmClient
+        {
+            public function driver(): string
+            {
+                return 'broken';
+            }
+
+            public function complete(\App\Services\Ai\Data\LlmRequest $request): \App\Services\Ai\Data\LlmResponse
+            {
+                throw new \RuntimeException('secret upstream detail: api key sk-123');
+            }
+        });
+
+        $res = $this->chat()->assertStatus(503);
+
+        $this->assertStringNotContainsString('sk-123', $res->getContent());
+        $this->assertStringNotContainsString('upstream', $res->getContent());
+    }
+
+    public function test_disabled_endpoint_is_404_even_for_malformed_requests(): void
+    {
+        config(['ai.chat.enabled' => false]);
+
+        $this->postJson('/ai/chat', ['message' => ''])->assertNotFound();
+        $this->postJson('/ai/chat', [])->assertNotFound();
+    }
+
     public function test_input_is_validated(): void
     {
         $this->chat('')->assertStatus(422)->assertJsonValidationErrors('message');
@@ -212,6 +242,12 @@ class ChatbotTest extends AiTestCase
             $this->assertNotSame([], $v->unverified($bad, $allowed), $bad);
         }
         $this->assertSame([], $v->unverified('Gọi 0912345678 hoặc 1900 1234, năm 2024, pin 5.000 mAh', $allowed), 'số điện thoại, năm, thông số không phải giá');
+        foreach (['giá 250.000', 'chỉ 99.000 thôi', 'hai trăm nghìn', 'hai trăm năm mươi nghìn đồng', 'một trăm triệu', 'ba trăm mười nghìn', 'ba trăm lẻ năm nghìn'] as $bad) {
+            $this->assertNotSame([], $v->unverified($bad, $allowed), $bad);
+        }
+        $this->assertSame([], $v->unverified('hai trăm năm mươi nghìn', [250000]), 'số bằng chữ có trăm vẫn khớp giá thật');
+        $this->assertSame([], $v->unverified('một trăm triệu', [100000000]));
+        $this->assertSame([], $v->unverified('giá 250.000', [250000]));
         $this->assertSame([], $v->unverified('pin 5000mAh, camera 50MP, RAM 8GB, 120Hz', $allowed), 'thông số không phải giá');
         $this->assertSame([], $v->unverified('không nhắc giá nào', $allowed));
     }

@@ -3,12 +3,19 @@
 namespace App\Http\Requests\Users;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ChatRequest extends FormRequest
 {
+    /** Cờ tắt thì coi như endpoint không tồn tại, và phải kiểm tra TRƯỚC khi validate để request sai định dạng cũng nhận 404. */
     public function authorize(): bool
     {
-        return true; // khách vãng lai được hỏi; chống lạm dụng bằng giới hạn lượt theo người
+        return (bool) config('ai.enabled') && (bool) config('ai.chat.enabled'); // khách vãng lai được hỏi; chống lạm dụng bằng giới hạn lượt theo người
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new NotFoundHttpException;
     }
 
     public function rules(): array
