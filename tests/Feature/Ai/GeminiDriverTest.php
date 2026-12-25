@@ -104,8 +104,26 @@ class GeminiDriverTest extends AiTestCase
     {
         Http::fake();
 
-        $this->expectException(AiException::class);
-        $this->client()->complete(new LlmRequest('t', [['role' => 'user', 'content' => 'x']], model: '../../v1/secrets?x='));
+        try {
+            $this->client()->complete(new LlmRequest('t', [['role' => 'user', 'content' => 'x']], model: '../../v1/secrets?x='));
+            $this->fail('Phải từ chối tên model');
+        } catch (AiException $e) {
+            $this->assertSame('Tên model Gemini không hợp lệ.', $e->getMessage());
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_thinking_level_is_sent_only_when_configured_and_safe(): void
+    {
+        Http::fake([self::URL.'/*' => Http::response($this->reply())]);
+        $req = new LlmRequest('t', [['role' => 'user', 'content' => 'x']]);
+
+        $this->client()->complete($req);
+        (new GeminiClient(['base_url' => self::URL, 'api_key' => 'k', 'model' => 'm', 'thinking_level' => 'low'], 5, 100))->complete($req);
+        (new GeminiClient(['base_url' => self::URL, 'api_key' => 'k', 'model' => 'm', 'thinking_level' => 'low"}; x'], 5, 100))->complete($req);
+
+        $sent = Http::recorded()->map(fn ($pair) => $pair[0]->data()['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null)->all();
+        $this->assertSame([null, 'low', null], array_values($sent));
     }
 
     public function test_manager_resolves_gemini_llm_and_embedder(): void
@@ -118,7 +136,7 @@ class GeminiDriverTest extends AiTestCase
 
         $this->assertInstanceOf(GeminiClient::class, $manager->llm());
         $this->assertInstanceOf(OpenAiCompatibleEmbedder::class, $manager->embedder());
-        $this->assertSame('gemini-embedding-001', $manager->embedder()->model());
+        $this->assertSame('gemini-embedding-001@768', $manager->embedder()->model(), 'số chiều là một phần định danh chỉ mục');
     }
 
     public function test_gemini_embedder_sends_dimensions_with_bearer_token_and_checks_vector_size(): void

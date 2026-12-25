@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Http;
  */
 class GeminiClient implements LlmClient
 {
-    /** @param array{base_url:string,api_key:?string,model:string} $config */
+    /** @param array{base_url:string,api_key:?string,model:string,thinking_level?:?string} $config */
     public function __construct(private array $config, private int $timeout, private int $defaultMaxTokens) {}
 
     public function driver(): string
@@ -44,6 +44,11 @@ class GeminiClient implements LlmClient
                 'maxOutputTokens' => $request->maxTokens ?? $this->defaultMaxTokens,
             ],
         ];
+
+        // Tùy chọn, mặc định KHÔNG gửi: bản lite đã đo là không "suy nghĩ". Chỉ đặt khi dùng model có suy nghĩ và đã tự thử với model đó.
+        if (! empty($this->config['thinking_level']) && preg_match('/^[a-z]+$/', (string) $this->config['thinking_level']) === 1) {
+            $payload['generationConfig']['thinkingConfig'] = ['thinkingLevel' => $this->config['thinking_level']];
+        }
 
         if ($request->system !== null && $request->system !== '') {
             $payload['systemInstruction'] = ['parts' => [['text' => $request->system]]];

@@ -15,9 +15,13 @@ class OpenAiCompatibleEmbedder implements Embedder
     /** @param array{base_url:string,api_key:?string,model:string,dimensions:int,send_dimensions?:bool,retry_delays?:list<int>} $config */
     public function __construct(private array $config, private int $timeout, private int $batchSize) {}
 
+    /**
+     * Tên định danh của chỉ mục. Khi số chiều do mình chọn (send_dimensions) thì nó thuộc về định danh:
+     * đổi số chiều làm vector cũ vô dụng, nên Indexer phải thấy "đổi mô hình" và nhúng lại toàn bộ.
+     */
     public function model(): string
     {
-        return $this->config['model'];
+        return ! empty($this->config['send_dimensions']) ? $this->config['model'].'@'.(int) $this->config['dimensions'] : $this->config['model'];
     }
 
     public function embed(array $texts): array

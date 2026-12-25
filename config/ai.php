@@ -20,6 +20,8 @@ return [
                 'api_key' => env('GEMINI_API_KEY'),
                 // Dùng bản lite: bản flash thường có "suy nghĩ" tốn token và dễ làm câu trả lời bị cụt ở mức max_tokens thấp.
                 'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+                // Chưa kiểm chứng cho model có "suy nghĩ" (vd. gemini-3.5-flash tốn nhiều token suy nghĩ, dễ cụt câu ở max_tokens thấp). Để trống = không gửi.
+                'thinking_level' => env('GEMINI_THINKING_LEVEL'),
             ],
             'anthropic' => [
                 'base_url' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
@@ -67,7 +69,8 @@ return [
         'top_k' => 5,
         // Dưới ngưỡng này coi như không có tài liệu liên quan. Mỗi mô hình embedding có mặt bằng điểm khác nhau
         // (bản giả ~0.2, Gemini ~0.55 cho câu không liên quan), nên chỉnh bằng AI_RAG_MIN_SCORE sau khi chạy `ai:eval`.
-        'min_score' => (float) env('AI_RAG_MIN_SCORE', 0.2),
+        // Giá trị sai/rỗng/ngoài khoảng 0–1 thì dùng 0.2 chứ không âm thầm bỏ ngưỡng (ngưỡng 0 đưa mọi thứ cho AI).
+        'min_score' => is_numeric(env('AI_RAG_MIN_SCORE')) && env('AI_RAG_MIN_SCORE') > 0 && env('AI_RAG_MIN_SCORE') <= 1 ? (float) env('AI_RAG_MIN_SCORE') : 0.2,
         'max_context_chars' => 6000,
     ],
 
