@@ -22,7 +22,7 @@ class RetrievalEvalTest extends AiTestCase
 
         $this->camera = Product::factory()->create(['title' => 'Alpha Camera', 'slug' => 'alpha-camera', 'description' => 'chụp đêm ảnh đẹp zoom', 'status' => 'published', 'price' => 1000000]);
         $this->battery = Product::factory()->create(['title' => 'Beta Battery', 'slug' => 'beta-battery', 'description' => 'pin trâu sạc nhanh', 'status' => 'published', 'price' => 1000000]);
-        config(['ai.rag.min_score' => 0.1]);
+        config(['ai.rag.min_score' => 0.3]);
         app(Indexer::class)->indexCollection('products');
     }
 
@@ -80,10 +80,13 @@ class RetrievalEvalTest extends AiTestCase
 
     public function test_rank_reflects_position_and_k_limits_the_window(): void
     {
-        $case = new EvalCase('chụp đêm ảnh pin trâu', [['slug' => 'beta-battery']]);
+        $case = new EvalCase('chụp đêm ảnh zoom pin', [['slug' => 'beta-battery']]);
 
-        $wide = app(RetrievalEvaluator::class)->run('products', [$case], 5);
-        $this->assertNotNull($wide->results[0]['rank']);
+        $wide = app(RetrievalEvaluator::class)->run('products', [$case], 5, 0.0);
+        $this->assertSame(2, $wide->results[0]['rank'], 'camera khớp nhiều từ hơn nên đứng đầu, pin đứng thứ hai');
+
+        $cut = app(RetrievalEvaluator::class)->run('products', [$case], 1, 0.0);
+        $this->assertFalse($cut->results[0]['passed'], 'k=1 thì đáp án hạng 2 không được tính');
 
         $narrow = app(RetrievalEvaluator::class)->run('products', [new EvalCase('chụp đêm ảnh zoom', [['slug' => 'beta-battery']])], 1);
         $this->assertFalse($narrow->results[0]['passed'], 'đáp án ngoài top-1 thì trượt');
