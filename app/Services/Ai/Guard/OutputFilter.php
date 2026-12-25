@@ -23,7 +23,7 @@ class OutputFilter
     {
         $text = preg_replace('/\p{Cf}+/u', '', $text) ?? '';                               // ký tự tàng hình (zero-width...)
         $text = preg_replace('/<!--.*?-->/su', '', $text) ?? '';
-        $text = preg_replace('~</?[a-zA-Z][^>]{0,500}>~u', '', $text) ?? '';              // chỉ bỏ thẻ thật, không đụng "<5 triệu"
+        $text = preg_replace('~</?[a-zA-Z][^>]*>~u', '', $text) ?? '';              // chỉ bỏ thẻ thật, không đụng "<5 triệu"
 
         if ($this->leaks($text, $secrets)) {
             return null;
@@ -34,7 +34,7 @@ class OutputFilter
         $text = preg_replace('/\[([^\]]{0,200})\]\[[^\]]*\]/u', '$1', $text) ?? '';          // link reference -> chỉ giữ chữ
         $text = preg_replace_callback('/\[([^\]]{0,200})\]\(([^)\n]{0,2000})\)/u', fn ($m) => $this->allowed(trim(strtok($m[2].' ', ' '))) ? $m[0] : $m[1], $text) ?? '';
         $text = preg_replace_callback('~\bhttps?://[^\s<>)\]]{1,2000}~iu', fn ($m) => $this->allowed($m[0]) ? $m[0] : self::HIDDEN, $text) ?? '';
-        $text = preg_replace('~\bwww\.[^\s<>)\]]{1,2000}~iu', self::HIDDEN, $text) ?? '';
+        $text = preg_replace('~(?<![\w./@:-])www\.[^\s<>)\]]{1,2000}~iu', self::HIDDEN, $text) ?? '';
 
         $max = (int) config('ai.guard.max_output_chars');
         $text = trim($max > 0 ? mb_substr($text, 0, $max) : $text);

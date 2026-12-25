@@ -47,12 +47,16 @@ TXT;
     public function answer(string $collection, string $question, array $options = []): RagAnswer
     {
         $actor = $options['actor'] ?? null;
-        if ($actor === null && empty($options['internal'])) {
-            throw new InvalidArgumentException("RagAnswerer::answer cần option 'actor' (hoặc 'internal' => true cho lệnh nội bộ).");
+        $internal = ($options['internal'] ?? false) === true; // chỉ nhận đúng boolean true, không nhận chuỗi 'false'
+        if ($internal && ! app()->runningInConsole()) {
+            throw new InvalidArgumentException("'internal' chỉ dùng được trong lệnh artisan/queue, không dùng cho request của khách.");
+        }
+        if (! $internal && (! is_string($actor) || trim($actor) === '')) {
+            throw new InvalidArgumentException("RagAnswerer::answer cần option 'actor' không rỗng (hoặc 'internal' => true cho lệnh nội bộ).");
         }
 
         $feature = $options['feature'] ?? 'rag.'.$collection;
-        if ($actor !== null) {
+        if (! $internal) {
             $this->limiter->hit($actor, $feature);
         }
 

@@ -48,7 +48,7 @@ Nhánh `feature/ai-foundation`. Cấu hình ở `config/ai.php`, mã ở `app/Se
 1. Viết class `implements KnowledgeSource` (ví dụ `PolicyKnowledge`) trả về các `Document` (nội dung, metadata). Các chunk của cùng một bản ghi phải liền nhau.
 2. Khai báo vào `config/ai.php` → `knowledge`: `'policies' => PolicyKnowledge::class`.
 3. Chạy `php artisan ai:index policies`, thử bằng `php artisan ai:ask policies "đổi trả trong bao lâu?"`.
-4. Trong controller/service: `app(RagAnswerer::class)->answer('policies', $câuHỏi, ['feature' => 'chat.policy'])`. Dùng `Retriever` nếu chỉ cần tìm kiếm, không cần LLM.
+4. Trong controller/service: `app(RagAnswerer::class)->answer('policies', $câuHỏi, ['feature' => 'chat.policy', 'actor' => AiActor::fromRequest($request)])`. Dùng `Retriever` nếu chỉ cần tìm kiếm, không cần LLM.
 5. Muốn tự đồng bộ khi dữ liệu đổi: dispatch `SyncKnowledgeSource('policies', $id)` trong observer của model đó (xem `ProductObserver`).
 6. Viết test với `FakeLlmClient` và `FakeEmbedder` (xem `tests/Feature/Ai/AiTestCase.php`).
 

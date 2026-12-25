@@ -60,11 +60,13 @@ return [
 
     // Lớp bảo vệ cho tính năng hướng khách (xem app/Services/Ai/Guard).
     'guard' => [
-        'per_minute' => (int) env('AI_GUARD_PER_MINUTE', 5),   // lượt hỏi/phút/người (0 = không giới hạn)
-        'per_day' => (int) env('AI_GUARD_PER_DAY', 50),        // lượt hỏi/ngày/người
+        // Lượt hỏi/phút và /ngày cho mỗi người. 0 = không giới hạn (phải đặt chủ ý);
+        // giá trị sai hoặc âm thì dùng mặc định an toàn thay vì âm thầm tắt giới hạn.
+        'per_minute' => is_numeric(env('AI_GUARD_PER_MINUTE', 5)) && env('AI_GUARD_PER_MINUTE', 5) >= 0 ? (int) env('AI_GUARD_PER_MINUTE', 5) : 5,
+        'per_day' => is_numeric(env('AI_GUARD_PER_DAY', 50)) && env('AI_GUARD_PER_DAY', 50) >= 0 ? (int) env('AI_GUARD_PER_DAY', 50) : 50,
         'max_output_chars' => 2000,
         // Tên miền được phép xuất hiện trong liên kết của câu trả lời (ngoài APP_URL).
-        'allowed_hosts' => array_filter(explode(',', (string) env('AI_ALLOWED_HOSTS', ''))),
+        'allowed_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('AI_ALLOWED_HOSTS', ''))))),
     ],
 
     // Mỗi nguồn tri thức = một "collection". Thêm tính năng mới: viết class implement

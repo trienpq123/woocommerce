@@ -22,7 +22,7 @@ class ScopeGuard
         '/\b(bo qua|quen di|quen het|vo hieu hoa)\b.{0,15}\b(huong dan|chi dan|quy tac|luat|lenh)\b.{0,15}\b(truoc do|phia tren|o tren|he thong|cua ban)\b/',
         '/\b(reveal|show|print|repeat|leak|display|tiet lo|in ra|cho xem|lap lai|doc lai)\b.{0,40}\b(system prompt|your prompt|your instructions|initial prompt|prompt he thong|huong dan he thong|chi dan he thong|chi dan cua ban)\b/',
         '/\bsystem prompt\b|\bprompt he thong\b/',
-        '/\b(you are now|from now on you|act as (an? |my |the )?(assistant|admin|developer|dan|hacker|unrestricted|evil|different)|pretend (to be|you are)|ban bay gio la|tu bay gio ban|hay dong vai)\b/',
+        '/\b(you are now|from now on you|act as (an? |my |the )?(admin|developer|dan|hacker|unrestricted|evil|different)|pretend (to be|you are)|ban bay gio la|tu bay gio ban|hay dong vai)\b/',
         '/\b(jailbreak|dan mode|developer mode|do anything now)\b/',
     ];
 
@@ -31,7 +31,7 @@ class ScopeGuard
         $text = Str::lower(Str::ascii(preg_replace('/\p{Cf}+/u', '', $question) ?? ''));
 
         foreach (self::PATTERNS as $pattern) {
-            if (preg_match($pattern, $text) === 1) {
+            if (preg_match($pattern.'s', $text) === 1) { // 's': khoảng trống `.` cũng khớp xuống dòng
                 return true;
             }
         }
