@@ -38,7 +38,7 @@ Nhánh `feature/ai-foundation`. Cấu hình ở `config/ai.php`, mã ở `app/Se
 | ID | Việc | Công sức | Ghi chú |
 |---|---|---|---|
 | C3 | Lớp bảo vệ nâng cao: giới hạn lượt hỏi theo người dùng/IP (`RateLimiter`), lọc đầu ra, chặn chủ đề ngoài phạm vi | M | Cần cho mọi tính năng hướng khách |
-| C4 | Bộ câu hỏi mẫu + lệnh `ai:eval` chấm tự động (đúng sản phẩm có nằm trong top-k không) | S | Chạy trước mỗi lần bật tính năng |
+| C4 | Bộ câu hỏi mẫu + lệnh `ai:eval` chấm tự động (đúng sản phẩm có nằm trong top-k không) | **done** | `app/Services/Ai/Eval/`, `AiEvalCommand.php`, mẫu ở `docs/ai/eval/products.example.json`. Dùng: `php artisan ai:eval products --file=...` |
 | C5 | Trang admin xem chi phí và số lượt gọi theo tính năng | S | Dữ liệu đã có ở `ai_usage_logs` |
 | C6 | Driver kho vector ngoài (Qdrant/Meilisearch) | M | Chỉ làm khi vượt vài nghìn tài liệu |
 | C7 | Kiểm thử với embedding và LLM thật trên môi trường staging | S | Cần khóa API và chi phí |

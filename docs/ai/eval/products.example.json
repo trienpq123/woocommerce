@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "label": "Hỏi theo tên", "question": "iPhone 15 Pro giá bao nhiêu", "expect": [{ "slug": "iphone-15-pro" }] },
+    { "label": "Hỏi theo nhu cầu", "question": "máy nào chụp đêm đẹp", "expect": [{ "slug": "iphone-15-pro" }, { "slug": "galaxy-s24-ultra" }] },
+    { "label": "Hỏi theo id nguồn", "question": "điện thoại pin trâu giá rẻ", "expect": [{ "sourceId": "12" }] },
+    { "label": "Ngoài phạm vi: không được bịa ra sản phẩm", "question": "công thức nấu phở bò", "expect": [] }
+  ]
+}
