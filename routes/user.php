@@ -8,6 +8,7 @@ use App\Http\Controllers\Users\Auth\AuthController;
 use App\Http\Controllers\Users\BlogController;
 use App\Http\Controllers\Users\CartController;
 use App\Http\Controllers\Users\CategoryController;
+use App\Http\Controllers\Users\ChatController;
 use App\Http\Controllers\Users\CheckoutController;
 use App\Http\Controllers\Users\ContactController;
 use App\Http\Controllers\Users\IndexController;
@@ -79,6 +80,7 @@ Route::post('/payment/momo/ipn', [PaymentController::class, 'momoIpn'])->name('p
 Route::match(['get', 'post'], '/payment/vnpay/ipn', [PaymentController::class, 'vnpayIpn'])->name('payment.vnpay.ipn');
 
 Route::get('/search', [SearchController::class, 'index'])->name('search');
+Route::post('/ai/chat', [ChatController::class, 'ask'])->middleware('throttle:30,1')->name('ai.chat'); // lớp ngoài rẻ; hạn mức theo người nằm ở AskLimiter
 
 Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])
     ->name('social.redirect');

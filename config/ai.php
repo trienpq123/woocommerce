@@ -77,6 +77,11 @@ return [
         'per_day' => 300,
     ],
 
+    // Chatbot tư vấn sản phẩm trên storefront (A1). Tắt mặc định; dùng hạn mức `guard` ở trên (mỗi người 5 lượt/phút).
+    'chat' => [
+        'enabled' => (bool) env('AI_CHATBOT', false),
+    ],
+
     // Mỗi nguồn tri thức = một "collection". Thêm tính năng mới: viết class implement
     // App\Contracts\Ai\KnowledgeSource rồi khai báo vào đây.
     'knowledge' => [
