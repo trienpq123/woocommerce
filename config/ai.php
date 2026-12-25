@@ -1,0 +1,66 @@
+<?php
+
+/*
+ * Nền tảng AI dùng chung (xem docs/ai/WBS.md).
+ * Mọi tính năng AI đi qua cùng một lớp: AiGateway (gọi LLM), Retriever (tìm kiếm ngữ nghĩa),
+ * RagAnswerer (hỏi đáp theo tài liệu). Đổi nhà cung cấp chỉ cần đổi `driver` ở đây.
+ */
+return [
+    // Công tắc tổng. Tắt thì mọi lệnh gọi LLM bị từ chối (không tốn tiền, không gửi dữ liệu ra ngoài).
+    'enabled' => (bool) env('AI_ENABLED', false),
+
+    // Tự đồng bộ chỉ mục khi dữ liệu nguồn (vd. sản phẩm) thay đổi.
+    'auto_index' => (bool) env('AI_AUTO_INDEX', false),
+
+    'llm' => [
+        'driver' => env('AI_LLM_DRIVER', 'fake'), // fake | anthropic
+        'drivers' => [
+            'anthropic' => [
+                'base_url' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
+                'api_key' => env('ANTHROPIC_API_KEY'),
+                'model' => env('AI_LLM_MODEL', 'claude-haiku-5-5'),
+                'version' => '2023-06-01',
+            ],
+        ],
+        'timeout' => (int) env('AI_TIMEOUT', 30),
+        'max_tokens' => (int) env('AI_MAX_TOKENS', 600),
+    ],
+
+    'embeddings' => [
+        'driver' => env('AI_EMBEDDING_DRIVER', 'fake'), // fake | openai (mọi API tương thích OpenAI)
+        'drivers' => [
+            'fake' => ['dimensions' => 64],
+            'openai' => [
+                'base_url' => env('AI_EMBEDDING_BASE_URL', 'https://api.openai.com/v1'),
+                'api_key' => env('AI_EMBEDDING_API_KEY'),
+                'model' => env('AI_EMBEDDING_MODEL', 'text-embedding-3-small'),
+                'dimensions' => (int) env('AI_EMBEDDING_DIMENSIONS', 1536),
+            ],
+        ],
+        'batch_size' => 64,
+    ],
+
+    // Kho vector. `database` đủ cho vài nghìn tài liệu; muốn mở rộng thì viết driver mới
+    // implement App\Contracts\Ai\VectorStore (Qdrant, Meilisearch, pgvector...).
+    'vector' => [
+        'driver' => env('AI_VECTOR_DRIVER', 'database'),
+    ],
+
+    'rag' => [
+        'top_k' => 5,
+        'min_score' => 0.2,   // dưới ngưỡng này coi như không có tài liệu liên quan
+        'max_context_chars' => 6000,
+    ],
+
+    'limits' => [
+        'daily_calls' => (int) env('AI_DAILY_CALLS', 500), // 0 = không giới hạn
+        'max_input_chars' => 12000,                        // chặn cứng mỗi message gửi đi
+        'max_question_chars' => 1000,                      // cắt câu hỏi của khách
+    ],
+
+    // Mỗi nguồn tri thức = một "collection". Thêm tính năng mới: viết class implement
+    // App\Contracts\Ai\KnowledgeSource rồi khai báo vào đây.
+    'knowledge' => [
+        'products' => App\Services\Ai\Knowledge\ProductKnowledge::class,
+    ],
+];
