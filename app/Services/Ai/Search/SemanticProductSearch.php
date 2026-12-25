@@ -31,7 +31,8 @@ class SemanticProductSearch
      */
     public function rankedIds(string $query, string $actor): ?array
     {
-        if (! $this->enabled() || trim($query) === '') {
+        $query = mb_substr(trim($query), 0, (int) config('ai.limits.max_question_chars')); // chặn câu tìm quá dài tốn embedding
+        if (! $this->enabled() || $query === '') {
             return null;
         }
 

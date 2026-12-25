@@ -56,8 +56,10 @@ class SemanticSearchTest extends AiTestCase
     public function test_falls_back_when_master_kill_switch_is_off(): void
     {
         config(['ai.enabled' => false]);
+        $embedCalls = $this->embedder->calls;
 
         $this->assertSame([$this->camera->id], $this->ids($this->search('Alpha')->assertOk()));
+        $this->assertSame($embedCalls, $this->embedder->calls, 'công tắc tổng tắt thì không gửi gì cho embedding');
     }
 
     public function test_embedding_failure_never_breaks_the_search_page(): void
@@ -92,7 +94,31 @@ class SemanticSearchTest extends AiTestCase
     {
         config(['ai.rag.min_score' => 0.5]);
 
-        $this->assertSame([], $this->ids($this->search('zzz qqq xxx')->assertOk()));
+        // 'lpha' không khớp từ nào của embedding giả nhưng khớp tên bằng LIKE: có kết quả nghĩa là đã quay về tìm từ khóa.
+        $this->assertSame([$this->camera->id], $this->ids($this->search('lpha')->assertOk()));
+    }
+
+    public function test_index_with_only_stale_ids_still_falls_back_to_keyword_search(): void
+    {
+        $stale = Product::factory()->create(['title' => 'Gamma Ghost', 'description' => 'xyzzy plugh', 'status' => 'published']);
+        app(Indexer::class)->indexCollection('products');
+        DB::table('products')->where('id', $stale->id)->update(['status' => ProductStatus::UNPUBLISHED->value]);
+        Product::factory()->create(['title' => 'xyzzy plugh thing', 'description' => 'a', 'status' => 'published']); // chưa lập chỉ mục
+
+        config(['ai.rag.min_score' => 0.5]);
+        $titles = collect($this->search('xyzzy plugh')->assertOk()->viewData('products')->items())->pluck('title')->all();
+
+        $this->assertSame(['xyzzy plugh thing'], $titles, 'id cũ bị loại hết thì dùng tìm từ khóa, không trả trang trống');
+    }
+
+    public function test_long_queries_are_capped_before_embedding(): void
+    {
+        config(['ai.limits.max_question_chars' => 20]);
+        $before = $this->embedder->calls;
+
+        $this->search(str_repeat('chụp ', 200))->assertOk();
+
+        $this->assertSame($before + 1, $this->embedder->calls);
     }
 
     public function test_stale_index_cannot_expose_unpublished_products(): void

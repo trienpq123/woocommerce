@@ -21,7 +21,10 @@ class ProductCatalogService
         $query = trim($query);
 
         if ($actor !== null && ($ids = $this->semantic->rankedIds($query, $actor))) {
-            return $this->paginateRanked($ids, $filters, $perPage);
+            $ranked = $this->paginateRanked($ids, $filters, $perPage);
+            if ($ranked->total() > 0) { // chỉ mục cũ chỉ còn sản phẩm đã ẩn hoặc bị lọc hết: quay về tìm từ khóa
+                return $ranked;
+            }
         }
         $filters = array_merge($filters, ['s' => $query]);
         $hasAdvancedFilters = ! empty(array_filter($filters, fn ($value, $key) => $key !== 's' && $value !== null && $value !== '', ARRAY_FILTER_USE_BOTH));
