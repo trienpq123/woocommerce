@@ -15,6 +15,14 @@ return [
     'llm' => [
         'driver' => env('AI_LLM_DRIVER', 'fake'), // fake | anthropic
         'drivers' => [
+            'gemini' => [
+                'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com'),
+                'api_key' => env('GEMINI_API_KEY'),
+                // Dùng bản lite: bản flash thường có "suy nghĩ" tốn token và dễ làm câu trả lời bị cụt ở mức max_tokens thấp.
+                'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+                // Chưa kiểm chứng cho model có "suy nghĩ" (vd. gemini-3.5-flash tốn nhiều token suy nghĩ, dễ cụt câu ở max_tokens thấp). Để trống = không gửi.
+                'thinking_level' => env('GEMINI_THINKING_LEVEL'),
+            ],
             'anthropic' => [
                 'base_url' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
                 'api_key' => env('ANTHROPIC_API_KEY'),
@@ -27,9 +35,20 @@ return [
     ],
 
     'embeddings' => [
-        'driver' => env('AI_EMBEDDING_DRIVER', 'fake'), // fake | openai (mọi API tương thích OpenAI)
+        'driver' => env('AI_EMBEDDING_DRIVER', 'fake'), // fake | openai (mọi API tương thích OpenAI) | gemini
         'drivers' => [
             'fake' => ['dimensions' => 64],
+            'gemini' => [
+                'base_url' => env('GEMINI_EMBEDDING_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'),
+                'api_key' => env('GEMINI_API_KEY'),
+                'model' => env('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-001'),
+                // Mặc định 3072 chiều là thừa cho vài nghìn sản phẩm; 768 nhẹ hơn 4 lần khi tính cosine trong PHP.
+                'dimensions' => (int) env('GEMINI_EMBEDDING_DIMENSIONS', 768),
+                'send_dimensions' => true,
+                // Gói hiện tại giới hạn khoảng 100 văn bản/phút: chia lô nhỏ và tự chờ khi bị 429 (chỉ áp dụng lúc lập chỉ mục).
+                'batch_size' => 25,
+                'retry_delays' => [20, 30, 45, 60],
+            ],
             'openai' => [
                 'base_url' => env('AI_EMBEDDING_BASE_URL', 'https://api.openai.com/v1'),
                 'api_key' => env('AI_EMBEDDING_API_KEY'),
@@ -48,7 +67,10 @@ return [
 
     'rag' => [
         'top_k' => 5,
-        'min_score' => 0.2,   // dưới ngưỡng này coi như không có tài liệu liên quan
+        // Dưới ngưỡng này coi như không có tài liệu liên quan. Mỗi mô hình embedding có mặt bằng điểm khác nhau
+        // (bản giả ~0.2, Gemini ~0.55 cho câu không liên quan), nên chỉnh bằng AI_RAG_MIN_SCORE sau khi chạy `ai:eval`.
+        // Giá trị sai/rỗng/ngoài khoảng 0–1 thì dùng 0.2 chứ không âm thầm bỏ ngưỡng (ngưỡng 0 đưa mọi thứ cho AI).
+        'min_score' => is_numeric(env('AI_RAG_MIN_SCORE')) && env('AI_RAG_MIN_SCORE') > 0 && env('AI_RAG_MIN_SCORE') <= 1 ? (float) env('AI_RAG_MIN_SCORE') : 0.2,
         'max_context_chars' => 6000,
     ],
 
