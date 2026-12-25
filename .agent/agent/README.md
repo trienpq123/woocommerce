@@ -56,7 +56,7 @@ Chỉ đọc SKILL.md của vai trò liên quan. Nếu runtime có skill ngoài 
 
 | Cỡ | Dấu hiệu | Vai trò tối thiểu | Branch |
 |---|---|---|---|
-| **XS** | Sửa chữ, config, typo; ≤ 1 file | 1 agent (backend hoặc frontend) | Tùy |
+| **XS** | Sửa chữ, config, typo; ≤ 1 file | 1 agent (backend hoặc frontend) | Có (không commit trực tiếp lên branch nhà) |
 | **S** | Bug trong 1 module, không đổi schema | backend hoặc frontend, tự viết test | 1 |
 | **M** | Feature trong 1 domain, có migration hoặc UI mới | manager + backend + frontend + tester (+ ba nếu yêu cầu chưa rõ) | 1 cho mỗi vai trò sửa code |
 | **L** | Xuyên domain, đổi kiến trúc, tiền/auth, tích hợp ngoài | manager + ba + architect + các lead + tester + security (+ devops nếu ảnh hưởng deploy) | 1 cho mỗi vai trò sửa code |
@@ -73,13 +73,14 @@ Quy trình cho mỗi task:
 
 ```bash
 git fetch origin
-git switch <branch-nhà>; git merge --ff-only origin/main      # đồng bộ trước khi bắt đầu
+git switch <branch-nhà> && git merge --ff-only origin/main   # đồng bộ trước khi bắt đầu
 git switch -c agent/<role>/<slug>                             # mở branch cho task
 # ... làm, test, commit ...
-git push -u origin agent/<role>/<slug>                        # mở PR vào main
-# sau khi PR được duyệt và merge:
-git switch <branch-nhà>; git fetch origin --prune; git merge --ff-only origin/main
-git branch -d agent/<role>/<slug>                             # dọn branch đã merge
+git push -u origin agent/<role>/<slug>
+gh pr create --base main                                      # mở PR vào main, rồi chờ người dùng duyệt
+# chỉ SAU KHI PR đã được merge trên GitHub:
+git switch <branch-nhà> && git fetch origin --prune && git merge --ff-only origin/main
+git branch -D agent/<role>/<slug>                             # -D vì squash/rebase merge làm `-d` từ chối; đã xác nhận PR merged
 ```
 
 - `<branch-nhà>` là branch đang được checkout sẵn trong thư mục làm việc (ví dụ `main-2`), luôn giữ trùng `origin/main`. Không commit trực tiếp lên branch nhà.
