@@ -17,6 +17,7 @@ use App\Http\Controllers\Users\OrderController;
 use App\Http\Controllers\Users\PaymentController;
 use App\Http\Controllers\Users\PolicyController;
 use App\Http\Controllers\Users\ProductDetailController;
+use App\Http\Controllers\Users\ProductQuestionController;
 use App\Http\Controllers\Users\ProfileController;
 use App\Http\Controllers\Users\ReviewController;
 use App\Http\Controllers\Users\SearchController;
@@ -29,6 +30,7 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')
 // group product
 Route::prefix('product')->group(function () {
     Route::get('/{slug}', [ProductDetailController::class, 'index'])->name('product.detail');
+    Route::post('/{slug}/ask', [ProductQuestionController::class, 'ask'])->middleware('throttle:30,1')->name('ai.product.ask');
 });
 Route::get('/category/{slug}', [CategoryController::class, 'index'])->name('category');
 Route::get('/new-category/{slug}', [CategoryController::class, 'index'])->name('new.category');

@@ -436,6 +436,10 @@
       </div>
     </section>
 
+    @if (config('ai.enabled') && config('ai.product_qa.enabled'))
+      @include('users.partials.ai-product-qa')
+    @endif
+
     @if ($relatedProducts->isNotEmpty())
       <section class="product-related-section surface-card">
         <div class="section-heading">
@@ -457,21 +461,24 @@
 @endsection
 
 @push('scripts')
+  @php
+    $productScriptData = [
+      'id'               => $product->id,
+    'title'            => $product->title,
+    'slug'             => $product->slug,
+    'image'            => $product->image,
+    'price'            => $product->price,
+    'sale_price'       => $product->sale_price,
+    'discount_percent' => $product->get_discount_percent(),
+    'stock_quantity'   => $product->stock_quantity,
+    'stock_status'     => $product->stock_status?->value ?? null,
+    'is_out_of_stock'  => $product->isOutOfStock(),
+      ];
+  @endphp
   <script>
     const token = "{{ csrf_token() }}";
     const productVariants = @json($variantData);
-    const product = @json([
-      'id'               => $product->id,
-      'title'            => $product->title,
-      'slug'             => $product->slug,
-      'image'            => $product->image,
-      'price'            => $product->price,
-      'sale_price'       => $product->sale_price,
-      'discount_percent' => $product->get_discount_percent(),
-      'stock_quantity'   => $product->stock_quantity,
-      'stock_status'     => $product->stock_status?->value ?? null,
-      'is_out_of_stock'  => $product->isOutOfStock(),
-    ]);
+    const product = @json($productScriptData);
 
     const tabs = {
       description: { button: 'descriptionTab', content: 'descriptionContent' },

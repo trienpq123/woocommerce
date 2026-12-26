@@ -21,8 +21,8 @@ Nhánh `feature/ai-foundation`. Cấu hình ở `config/ai.php`, mã ở `app/Se
 |---|---|---|---|
 | C0.1 | Config + công tắc tổng + biến môi trường | done | `config/ai.php`, `.env.example` |
 | C0.2 | Hợp đồng: `LlmClient`, `Embedder`, `VectorStore`, `KnowledgeSource` | done | `app/Contracts/Ai/` |
-| C0.3 | Driver LLM: `fake` (dev/test), `anthropic` | done | `app/Services/Ai/Llm/` |
-| C0.4 | Driver embedding: `fake`, `openai` (mọi API tương thích) | done | `app/Services/Ai/Embedding/` |
+| C0.3 | Driver LLM: `gemini`, `anthropic` (bản giả chỉ nằm trong `tests/Support/Ai`) | done | `app/Services/Ai/Llm/` |
+| C0.4 | Driver embedding: `gemini`, `openai` (mọi API tương thích) | done | `app/Services/Ai/Embedding/` |
 | C0.5 | Kho vector trong database (`ai_documents`), thay được bằng Qdrant/Meilisearch | done | `app/Services/Ai/Vector/` |
 | C2 | `AiGateway`: bật/tắt, hạn mức gọi mỗi ngày, che PII, cắt đầu vào, nhật ký chi phí (`ai_usage_logs`, không lưu nội dung) | done | `app/Services/Ai/AiGateway.php` |
 | C1 | `Indexer` (chỉ nhúng lại phần đổi, tự lập lại khi đổi mô hình), job đồng bộ khi sản phẩm đổi, lệnh `ai:index` | done | `Indexer.php`, `app/Jobs/Ai/` |
@@ -31,7 +31,7 @@ Nhánh `feature/ai-foundation`. Cấu hình ở `config/ai.php`, mã ở `app/Se
 | C0.8 | Lệnh khám phá `ai:ask {collection} {câu hỏi} [--no-llm]` | done | `app/Console/Commands/` |
 | C0.9 | Test: 30 test (kho vector, indexer, gateway, driver, RAG, lệnh) | done | `tests/Feature/Ai/` |
 
-**Chưa kiểm chứng ở nền:** chưa gọi API Anthropic/OpenAI thật (test dùng `Http::fake`); chưa đo chất lượng tìm kiếm trên dữ liệu sản phẩm thật (embedding `fake` chỉ khớp từ khóa); kho vector trong database tính cosine bằng PHP nên chỉ phù hợp vài nghìn tài liệu.
+**Chưa kiểm chứng ở nền:** chưa gọi API Anthropic/OpenAI thật (test dùng `Http::fake`); chưa đo chất lượng tìm kiếm trên dữ liệu sản phẩm thật (test dùng embedding giả chỉ khớp từ khóa); kho vector trong database tính cosine bằng PHP nên chỉ phù hợp vài nghìn tài liệu.
 
 ### Việc còn lại của nền
 
@@ -50,7 +50,7 @@ Nhánh `feature/ai-foundation`. Cấu hình ở `config/ai.php`, mã ở `app/Se
 3. Chạy `php artisan ai:index policies`, thử bằng `php artisan ai:ask policies "đổi trả trong bao lâu?"`.
 4. Trong controller/service: `app(RagAnswerer::class)->answer('policies', $câuHỏi, ['feature' => 'chat.policy', 'actor' => AiActor::fromRequest($request)])`. Dùng `Retriever` nếu chỉ cần tìm kiếm, không cần LLM.
 5. Muốn tự đồng bộ khi dữ liệu đổi: dispatch `SyncKnowledgeSource('policies', $id)` trong observer của model đó (xem `ProductObserver`).
-6. Viết test với `FakeLlmClient` và `FakeEmbedder` (xem `tests/Feature/Ai/AiTestCase.php`).
+6. Viết test với `Tests\Support\Ai\FakeLlmClient` và `FakeEmbedder` (xem `tests/Feature/Ai/AiTestCase.php`).
 
 **Đổi nhà cung cấp:** `AI_LLM_DRIVER`, `AI_EMBEDDING_DRIVER` trong `.env`; hoặc đăng ký driver mới bằng `AiManager::extend('llm', 'tên', fn ($config) => ...)`.
 
@@ -64,7 +64,7 @@ Mỗi tính năng dùng nền ở mục 1. "Phụ thuộc" chỉ liệt kê ph�
 |---|---|---|---|---|---|---|
 | A2 | Tìm kiếm ngữ nghĩa trên storefront | M | C4 | Câu hỏi tự nhiên trả đúng sản phẩm trong top 5 ở bộ câu hỏi mẫu; có chế độ tìm thường khi AI tắt (Đã làm: `Search/SemanticProductSearch.php`, nối vào `ProductCatalogService::search`. Bật bằng `AI_SEMANTIC_SEARCH=true`. Cần `AI_ENABLED=true` **và** `AI_SEMANTIC_SEARCH=true`, rồi `ai:index products` và `ai:eval products` đạt trước khi bật cho khách; chưa đo với embedding thật) | | review |
 | A1 | Chatbot tư vấn sản phẩm | M | C3, C4 | Trả lời chỉ dựa trên sản phẩm có thật, có link; không có dữ liệu thì nói không biết (Đã làm: `Chat/ProductChatService`, `Guard/PriceVerifier`, `POST /ai/chat`, khung chat `partials/ai-chat.blade.php`. Bật bằng `AI_ENABLED=true` **và** `AI_CHATBOT=true`. Một lượt hỏi, một lượt đáp, chưa nhớ hội thoại; chưa thử với LLM thật) | | review |
-| A4 | Hỏi đáp trên trang sản phẩm | S | A1 | Chỉ dùng thông số và review của sản phẩm đó | | todo |
+| A4 | Hỏi đáp trên trang sản phẩm | S | A1 | Chỉ dùng thông số và review của sản phẩm đó | Cờ `AI_ENABLED` + `AI_PRODUCT_QA`; không dùng chỉ mục, đưa thẳng dữ liệu sản phẩm + review đã duyệt cho AI | review |
 | A6 | Trợ lý chính sách (bảo hành, đổi trả, giao hàng, trả góp) | S | Nguồn `PolicyKnowledge`; **chủ shop cung cấp nội dung chính sách** | Trích đúng điều khoản, không tự bịa cam kết | | todo |
 | A3 | So sánh 2–3 sản phẩm | S | — | Bảng thông số lấy từ DB, AI chỉ diễn giải | | todo |
 | A12 | Hỏi đáp bài viết, tin công nghệ | S | Nguồn `ArticleKnowledge` | Dẫn link bài gốc | | todo |

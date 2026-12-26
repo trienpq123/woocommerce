@@ -63,7 +63,7 @@ class VectorStoreAndIndexerTest extends AiTestCase
     {
         app(Indexer::class)->indexCollection('test');
 
-        $other = new \App\Services\Ai\Embedding\FakeEmbedder(32);
+        $other = new \Tests\Support\Ai\FakeEmbedder(32);
         $this->app->instance(\App\Contracts\Ai\Embedder::class, $other);
 
         $result = $this->app->make(Indexer::class)->indexCollection('test');
@@ -116,7 +116,7 @@ class VectorStoreAndIndexerTest extends AiTestCase
     {
         $this->items = ['1' => 'Liên hệ 0912345678 hoặc ban@shop.vn để đặt hàng'];
         $captured = [];
-        $this->app->instance(\App\Contracts\Ai\Embedder::class, new class($captured) extends \App\Services\Ai\Embedding\FakeEmbedder
+        $this->app->instance(\App\Contracts\Ai\Embedder::class, new class($captured) extends \Tests\Support\Ai\FakeEmbedder
         {
             public function __construct(public array &$seen)
             {
@@ -140,7 +140,7 @@ class VectorStoreAndIndexerTest extends AiTestCase
     {
         app(Indexer::class)->indexCollection('test');
 
-        $failing = new class extends \App\Services\Ai\Embedding\FakeEmbedder
+        $failing = new class extends \Tests\Support\Ai\FakeEmbedder
         {
             public function embed(array $texts): array
             {

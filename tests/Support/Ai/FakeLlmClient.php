@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Ai\Llm;
+namespace Tests\Support\Ai;
 
 use App\Contracts\Ai\LlmClient;
 use App\Services\Ai\Data\LlmRequest;

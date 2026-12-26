@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Ai\Embedding;
+namespace Tests\Support\Ai;
 
 use App\Contracts\Ai\Embedder;
 
