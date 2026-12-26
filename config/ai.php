@@ -13,7 +13,7 @@ return [
     'auto_index' => (bool) env('AI_AUTO_INDEX', false),
 
     'llm' => [
-        'driver' => env('AI_LLM_DRIVER', 'fake'), // fake | anthropic
+        'driver' => env('AI_LLM_DRIVER', 'gemini'), // gemini | anthropic
         'drivers' => [
             'gemini' => [
                 'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com'),
@@ -35,9 +35,8 @@ return [
     ],
 
     'embeddings' => [
-        'driver' => env('AI_EMBEDDING_DRIVER', 'fake'), // fake | openai (mọi API tương thích OpenAI) | gemini
+        'driver' => env('AI_EMBEDDING_DRIVER', 'gemini'), // gemini | openai (mọi API tương thích OpenAI)
         'drivers' => [
-            'fake' => ['dimensions' => 64],
             'gemini' => [
                 'base_url' => env('GEMINI_EMBEDDING_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'),
                 'api_key' => env('GEMINI_API_KEY'),
@@ -102,6 +101,11 @@ return [
     // Chatbot tư vấn sản phẩm trên storefront (A1). Tắt mặc định; dùng hạn mức `guard` ở trên (mỗi người 5 lượt/phút).
     'chat' => [
         'enabled' => (bool) env('AI_CHATBOT', false),
+    ],
+
+    // Hỏi đáp trên trang sản phẩm (A4). Tắt mặc định; cần thêm AI_ENABLED=true. Dùng hạn mức `guard` (tính riêng cho tính năng này).
+    'product_qa' => [
+        'enabled' => (bool) env('AI_PRODUCT_QA', false),
     ],
 
     // Mỗi nguồn tri thức = một "collection". Thêm tính năng mới: viết class implement

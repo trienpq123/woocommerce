@@ -4,9 +4,9 @@ namespace Tests\Feature\Ai;
 
 use App\Contracts\Ai\Embedder;
 use App\Contracts\Ai\LlmClient;
-use App\Services\Ai\Embedding\FakeEmbedder;
-use App\Services\Ai\Llm\FakeLlmClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\Ai\FakeEmbedder;
+use Tests\Support\Ai\FakeLlmClient;
 use Tests\TestCase;
 
 abstract class AiTestCase extends TestCase

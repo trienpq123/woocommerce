@@ -46,21 +46,7 @@ TXT;
      */
     public function answer(string $collection, string $question, array $options = []): RagAnswer
     {
-        $actor = $options['actor'] ?? null;
-        $internal = ($options['internal'] ?? false) === true; // chỉ nhận đúng boolean true, không nhận chuỗi 'false'
-        if ($internal && ! app()->runningInConsole()) {
-            throw new InvalidArgumentException("'internal' chỉ dùng được trong lệnh artisan/queue, không dùng cho request của khách.");
-        }
-        if (! $internal && (! is_string($actor) || trim($actor) === '')) {
-            throw new InvalidArgumentException("RagAnswerer::answer cần option 'actor' không rỗng (hoặc 'internal' => true cho lệnh nội bộ).");
-        }
-
-        $feature = $options['feature'] ?? 'rag.'.$collection;
-        if (! $internal) {
-            $this->limiter->hit($actor, $feature);
-        }
-
-        $question = mb_substr(trim($question), 0, (int) config('ai.limits.max_question_chars'));
+        [$feature, $question] = $this->begin('rag.'.$collection, $question, $options);
 
         if ($this->scope->violates($question)) {
             return new RagAnswer(self::REFUSAL, [], false, 'out_of_scope');
@@ -74,6 +60,52 @@ TXT;
             $options['filter'] ?? [],
         );
 
+        return $this->complete($feature, $question, $hits, $options);
+    }
+
+    /**
+     * Trả lời dựa trên tài liệu do CHÍNH code gọi cung cấp (không tìm trong chỉ mục), vd. hỏi đáp trong một trang sản phẩm.
+     * Vẫn đi qua đủ lớp bảo vệ như answer(): giới hạn lượt theo người, lọc bẻ khóa, cô lập dữ liệu, lọc đầu ra.
+     *
+     * @param  list<SearchHit>  $hits
+     * @param  array{feature?:string,extra_system?:string,actor?:string,internal?:bool}  $options
+     *
+     * @throws \App\Services\Ai\Exceptions\AiRateLimitedException
+     */
+    public function answerFrom(array $hits, string $question, array $options = []): RagAnswer
+    {
+        [$feature, $question] = $this->begin('rag.custom', $question, $options);
+
+        if ($this->scope->violates($question)) {
+            return new RagAnswer(self::REFUSAL, [], false, 'out_of_scope');
+        }
+
+        return $this->complete($feature, $question, $hits, $options);
+    }
+
+    /** @return array{0:string,1:string} [tên tính năng, câu hỏi đã cắt độ dài] */
+    private function begin(string $defaultFeature, string $question, array $options): array
+    {
+        $actor = $options['actor'] ?? null;
+        $internal = ($options['internal'] ?? false) === true; // chỉ nhận đúng boolean true, không nhận chuỗi 'false'
+        if ($internal && ! app()->runningInConsole()) {
+            throw new InvalidArgumentException("'internal' chỉ dùng được trong lệnh artisan/queue, không dùng cho request của khách.");
+        }
+        if (! $internal && (! is_string($actor) || trim($actor) === '')) {
+            throw new InvalidArgumentException("RagAnswerer::answer cần option 'actor' không rỗng (hoặc 'internal' => true cho lệnh nội bộ).");
+        }
+
+        $feature = $options['feature'] ?? $defaultFeature;
+        if (! $internal) {
+            $this->limiter->hit($actor, $feature);
+        }
+
+        return [$feature, mb_substr(trim($question), 0, (int) config('ai.limits.max_question_chars'))];
+    }
+
+    /** @param list<SearchHit> $hits */
+    private function complete(string $feature, string $question, array $hits, array $options): RagAnswer
+    {
         if ($hits === []) {
             return new RagAnswer(self::FALLBACK, [], false, 'no_context');
         }

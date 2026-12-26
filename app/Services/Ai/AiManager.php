@@ -5,11 +5,9 @@ namespace App\Services\Ai;
 use App\Contracts\Ai\Embedder;
 use App\Contracts\Ai\LlmClient;
 use App\Contracts\Ai\VectorStore;
-use App\Services\Ai\Embedding\FakeEmbedder;
 use App\Services\Ai\Embedding\OpenAiCompatibleEmbedder;
 use App\Services\Ai\Exceptions\AiException;
 use App\Services\Ai\Llm\AnthropicClient;
-use App\Services\Ai\Llm\FakeLlmClient;
 use App\Services\Ai\Llm\GeminiClient;
 use App\Services\Ai\Vector\DatabaseVectorStore;
 use Closure;
@@ -43,7 +41,6 @@ class AiManager
         }
 
         return match ($name) {
-            'fake' => new FakeLlmClient,
             'anthropic' => new AnthropicClient($config, (int) config('ai.llm.timeout'), (int) config('ai.llm.max_tokens')),
             'gemini' => new GeminiClient($config, (int) config('ai.llm.timeout'), (int) config('ai.llm.max_tokens')),
             default => throw new AiException("Driver LLM không hợp lệ: $name"),
@@ -60,7 +57,6 @@ class AiManager
         }
 
         return match ($name) {
-            'fake' => new FakeEmbedder($config['dimensions'] ?? 64),
             'openai', 'gemini' => new OpenAiCompatibleEmbedder($config, (int) config('ai.llm.timeout'), (int) ($config['batch_size'] ?? config('ai.embeddings.batch_size'))), // Gemini có endpoint tương thích OpenAI
             default => throw new AiException("Driver embedding không hợp lệ: $name"),
         };
