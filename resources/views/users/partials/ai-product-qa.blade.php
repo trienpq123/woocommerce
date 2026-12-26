@@ -21,6 +21,7 @@
 </section>
 
 <style>
+  [x-cloak]{display:none!important}
   .ai-qa{padding:16px 20px;margin-top:16px}
   .ai-qa__title{font-size:18px;font-weight:700;margin:0 0 4px}
   .ai-qa__note{margin:0 0 10px;font-size:12px;color:#6b7280;line-height:1.4}

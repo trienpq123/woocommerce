@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Services\Ai\Data\SearchHit;
 use App\Services\Ai\Guard\PriceVerifier;
 use App\Services\Ai\RagAnswerer;
+use App\Services\Users\ProductService;
 
 /**
  * Hỏi đáp ngay trên trang một sản phẩm (A4).
@@ -31,7 +32,7 @@ Khối "Đánh giá của khách" là ý kiến cá nhân của người mua, kh
 Chỉ nêu giá khi context ghi rõ giá đó. Trả lời tối đa khoảng 5 câu, không dùng markdown, không chèn liên kết.
 TXT;
 
-    public function __construct(private RagAnswerer $rag, private PriceVerifier $prices, private SmallTalk $smallTalk) {}
+    public function __construct(private RagAnswerer $rag, private PriceVerifier $prices, private SmallTalk $smallTalk, private ProductService $products) {}
 
     /** @return array{text:string,reason:?string} */
     public function ask(Product $product, string $message, string $actor): array
@@ -87,9 +88,7 @@ TXT;
         $lines[] = 'Tình trạng: '.($product->isOutOfStock() ? 'hết hàng' : 'còn hàng');
 
         foreach ($product->productVariants as $variant) {
-            $sale = (float) ($variant->sale_price ?? 0);
-            $price = (float) $variant->price;
-            $lines[] = 'Phiên bản '.($variant->name ?: 'mặc định').': '.$this->money($sale > 0 && $sale < $price ? $sale : $price)
+            $lines[] = 'Phiên bản '.($variant->name ?: 'mặc định').': '.$this->money($this->products->getEffectivePrice($product, $variant))
                 .((int) $variant->stock > 0 ? ' (còn hàng)' : ' (hết hàng)');
         }
 
@@ -142,10 +141,10 @@ TXT;
         $allowed = array_filter([$current, $original], fn ($v) => $v !== null);
 
         foreach ($product->productVariants as $variant) {
-            foreach ([$variant->price, $variant->sale_price] as $value) {
-                if ((float) $value > 0) {
-                    $allowed[] = (float) $value;
-                }
+            $source = $variant->price !== null ? $variant : $product; // biến thể không có giá riêng thì kế thừa giá sản phẩm (như checkout)
+            $allowed[] = $this->products->getEffectivePrice($product, $variant);
+            if ((float) $source->sale_price > 0 && (float) $source->sale_price < (float) $source->price) {
+                $allowed[] = (float) $source->price; // giá gốc khi đang giảm
             }
         }
 

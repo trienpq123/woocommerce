@@ -31,7 +31,7 @@ Nhánh `feature/ai-foundation`. Cấu hình ở `config/ai.php`, mã ở `app/Se
 | C0.8 | Lệnh khám phá `ai:ask {collection} {câu hỏi} [--no-llm]` | done | `app/Console/Commands/` |
 | C0.9 | Test: 30 test (kho vector, indexer, gateway, driver, RAG, lệnh) | done | `tests/Feature/Ai/` |
 
-**Chưa kiểm chứng ở nền:** chưa gọi API Anthropic/OpenAI thật (test dùng `Http::fake`); chưa đo chất lượng tìm kiếm trên dữ liệu sản phẩm thật (test dùng embedding giả chỉ khớp từ khóa); kho vector trong database tính cosine bằng PHP nên chỉ phù hợp vài nghìn tài liệu.
+**Chưa kiểm chứng ở nền:** chưa gọi API Gemini/Anthropic/OpenAI thật trong test tự động (test dùng `Http::fake`; Gemini mới chỉ thử tay); chưa đo chất lượng tìm kiếm trên dữ liệu sản phẩm thật (test dùng embedding giả chỉ khớp từ khóa); kho vector trong database tính cosine bằng PHP nên chỉ phù hợp vài nghìn tài liệu.
 
 ### Việc còn lại của nền
 

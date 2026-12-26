@@ -132,6 +132,25 @@ class ProductQaTest extends AiTestCase
         $this->ask('Bản 256GB giá sao?')->assertOk()->assertJsonPath('reason', null);
     }
 
+    public function test_variant_without_own_price_inherits_the_product_price(): void
+    {
+        $this->phone->productVariants()->delete();
+        ProductVariants::create(['product_id' => $this->phone->id, 'price' => null, 'sale_price' => null, 'stock' => 1, 'sku' => 'A-INH']);
+        $this->llm->respondWith('Bản này giá 9.000.000đ.');
+
+        $this->ask('Giá bản này?')->assertOk()->assertJsonPath('reason', null);
+        $this->assertStringContainsString('Phiên bản mặc định: 9.000.000đ', $this->prompt());
+    }
+
+    public function test_stale_variant_sale_price_above_base_price_is_not_accepted(): void
+    {
+        $this->phone->productVariants()->delete();
+        ProductVariants::create(['product_id' => $this->phone->id, 'price' => 8000000, 'sale_price' => 12000000, 'stock' => 1, 'sku' => 'A-BAD']);
+        $this->llm->respondWith('Bản này giá 12.000.000đ.');
+
+        $this->ask('Giá bản này?')->assertOk()->assertJsonPath('reason', 'unverified_price');
+    }
+
     public function test_small_talk_does_not_call_the_llm(): void
     {
         $this->ask('xin chào')->assertOk()->assertJsonPath('reason', 'small_talk');
