@@ -24,7 +24,7 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'payment_method' => ['required', 'integer', 'in:'.implode(',', array_column(PaymentMethod::cases(), 'value'))],
+            'payment_method' => ['required', 'integer', 'in:'.implode(',', array_column(PaymentMethod::enabledCases(), 'value'))],
         ];
     }
 

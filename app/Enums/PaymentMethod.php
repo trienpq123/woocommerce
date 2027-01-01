@@ -9,6 +9,17 @@ enum PaymentMethod: int
     case MOMO = 3;
     case VNPAY = 4;
 
+    public function isEnabled(): bool
+    {
+        return in_array(strtolower($this->name), config('payment.enabled_methods', ['cod']), true);
+    }
+
+    /** @return list<self> */
+    public static function enabledCases(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $method) => $method->isEnabled()));
+    }
+
     public function label(): string
     {
         return match ($this) {

@@ -21,8 +21,8 @@ class PortfolioDemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! config('app.portfolio_demo')) {
-            throw new LogicException('Portfolio demo mode must be enabled before seeding.');
+        if (! config('app.portfolio_demo') && ! config('app.portfolio_learning')) {
+            throw new LogicException('Portfolio demo or learning mode must be enabled before seeding.');
         }
 
         // No customer details, real catalogue import, credentials, or destructive resets.
@@ -75,7 +75,7 @@ class PortfolioDemoSeeder extends Seeder
                     'title' => 'Engineering Notes', 'status' => TopicStatus::ACTIVE,
                 ]);
                 Article::firstOrCreate(['slug' => 'demo-checkout-integrity'], [
-                    'title' => 'How transactional checkout prevents overselling', 'content' => 'This demo keeps the public catalogue read-only. The tested checkout uses database transactions, server-side pricing and inventory row locks.',
+                    'title' => 'How transactional checkout prevents overselling', 'content' => 'This synthetic catalogue illustrates transactional checkout and inventory control. The tested checkout uses database transactions, server-side pricing and inventory row locks.',
                     'category_id' => $category->id, 'author_id' => 0, 'topic_id' => $topic->id,
                     'status' => 1, 'published_at' => now(), 'image' => 'demo/placeholder.svg',
                 ]);

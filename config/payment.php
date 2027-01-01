@@ -13,6 +13,9 @@ return [
     */
     'confirm_on_return' => (bool) env('PAYMENT_CONFIRM_ON_RETURN', false),
 
+    // Explicit opt-in: never advertise or invoke a payment gateway by default.
+    'enabled_methods' => array_values(array_filter(array_map(fn ($method) => strtolower(trim($method)), explode(',', (string) env('PAYMENT_ENABLED_METHODS', 'cod'))))),
+
     'vnpay' => [
         'tmn_code' => env('VNPAY_TMN_CODE', ''),
         'security_hash' => env('VNPAY_SECURITY_HASH', ''),

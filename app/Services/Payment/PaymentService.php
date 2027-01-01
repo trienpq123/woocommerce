@@ -20,6 +20,10 @@ class PaymentService
      */
     public function buildPaymentGateway(Orders $order): string
     {
+        if (! $order->payment_method?->isEnabled()) {
+            throw new \InvalidArgumentException('Payment method is disabled.');
+        }
+
         $method = strtolower($order->payment_method->name);
 
         return match ($method) {

@@ -1,6 +1,6 @@
 @php $cartCount = count(app(\App\Services\Users\CartService::class)->getCart()); @endphp
 
-@unless (config('app.portfolio_demo'))
+@unless (config('app.portfolio_demo') || config('app.portfolio_learning'))
 <div class="brand-topbar">
   <div class="brand-frame brand-topbar__inner">
     <div class="brand-topbar__list">
@@ -21,8 +21,8 @@
       <a href="{{ route('index') }}" class="brand-logo">
         <span class="brand-logo__badge"><i class="fas fa-mobile-screen-button"></i></span>
         <span>
-          <strong class="brand-logo__title">{{ config('app.portfolio_demo') ? 'Commerce Lab' : 'HoangHaMobile' }}</strong>
-          <span class="brand-logo__subtitle">{{ config('app.portfolio_demo') ? 'Engineering Portfolio' : 'Modern Tech Lifestyle Store' }}</span>
+          <strong class="brand-logo__title">{{ (config('app.portfolio_demo') || config('app.portfolio_learning')) ? 'Commerce Lab' : 'HoangHaMobile' }}</strong>
+          <span class="brand-logo__subtitle">{{ (config('app.portfolio_demo') || config('app.portfolio_learning')) ? 'Engineering Portfolio' : 'Modern Tech Lifestyle Store' }}</span>
         </span>
       </a>
 

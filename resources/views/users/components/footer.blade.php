@@ -1,4 +1,4 @@
-@if (config('app.portfolio_demo'))
+@if (config('app.portfolio_demo') || config('app.portfolio_learning'))
   <footer class="brand-footer"><div class="brand-frame brand-footer__panel">
     <h2 class="brand-footer__title">Laravel Commerce Lab</h2>
     <p class="brand-footer__desc">Portfolio kỹ thuật cá nhân · Dữ liệu minh họa, không liên kết với nhà bán lẻ.</p>

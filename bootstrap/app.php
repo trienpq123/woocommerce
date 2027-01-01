@@ -24,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
 
     ->withMiddleware(function (Middleware $middleware) {
+        if (env('TRUST_VERCEL_PROXY', false)) {
+            $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+        }
+
         $middleware->prepend(PortfolioDemoAccess::class);
 
         // Exclude IPN callbacks from CSRF verification

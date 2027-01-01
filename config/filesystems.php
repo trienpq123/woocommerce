@@ -33,12 +33,25 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // The private disk is not exposed by an automatic HTTP route.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
 
-        'public' => [
+        // The existing named disk remains the only public-media write interface.
+        'public' => env('PUBLIC_STORAGE_DRIVER', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('AWS_BUCKET'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            'url' => rtrim((string) env('APP_URL'), '/').'/storage',
+            'visibility' => 'private',
+            'throw' => true,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => env('APP_URL').'/storage',

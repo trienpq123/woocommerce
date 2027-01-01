@@ -35,7 +35,7 @@ if (! function_exists('getImageUrl')) {
             return $image;
         }
 
-        if ($image === null || $image === '' || ! FacadesStorage::disk('public')->exists($image)) {
+        if ($image === null || $image === '' || (config('filesystems.disks.public.driver') !== 's3' && ! FacadesStorage::disk('public')->exists($image))) {
             return asset('images/no-image.png');
         }
 

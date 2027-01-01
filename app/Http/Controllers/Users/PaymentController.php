@@ -57,7 +57,7 @@ class PaymentController extends Controller
         }
 
         $order->load('orderDetails.product');
-        $paymentMethods = PaymentMethod::cases();
+        $paymentMethods = PaymentMethod::enabledCases();
 
         return view('users.pages.payment.index', compact('order', 'paymentMethods'));
     }
@@ -110,6 +110,8 @@ class PaymentController extends Controller
 
     public function bankTransfer(int $id)
     {
+        abort_unless(PaymentMethod::BANK_TRANSFER->isEnabled(), 404);
+
         $order = Orders::where('id', $id)
             ->where('user_id', auth()->id())
             ->with('orderDetails.product')
@@ -123,6 +125,8 @@ class PaymentController extends Controller
      */
     public function momoIpn(Request $request): JsonResponse
     {
+        abort_unless(PaymentMethod::MOMO->isEnabled(), 404);
+
         [$status, $message] = $this->momoService->handleIpn($request->all());
 
         return response()->json(['message' => $message], $status);
@@ -133,6 +137,8 @@ class PaymentController extends Controller
      */
     public function vnpayIpn(Request $request): JsonResponse
     {
+        abort_unless(PaymentMethod::VNPAY->isEnabled(), 404);
+
         return response()->json($this->vnPayService->handleIpn($request->all()));
     }
 
@@ -141,6 +147,8 @@ class PaymentController extends Controller
      */
     public function momoReturn(Request $request): RedirectResponse
     {
+        abort_unless(PaymentMethod::MOMO->isEnabled(), 404);
+
         $data = $request->query();
         $order = Orders::query()->where('order_number', (string) ($data['orderId'] ?? ''))->first();
 
@@ -165,6 +173,8 @@ class PaymentController extends Controller
      */
     public function momoStatus(string $orderNumber): JsonResponse
     {
+        abort_unless(PaymentMethod::MOMO->isEnabled(), 404);
+
         $order = Orders::query()
             ->where('order_number', $orderNumber)
             ->where('user_id', auth()->id())
@@ -206,6 +216,8 @@ class PaymentController extends Controller
      */
     public function success(Request $request, int $id): RedirectResponse
     {
+        abort_unless(PaymentMethod::VNPAY->isEnabled(), 404);
+
         $order = Orders::find($id);
         $data = $request->query();
 

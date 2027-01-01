@@ -1,0 +1,25 @@
+FROM node:22-bookworm-slim AS assets
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM php:8.3-apache-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git unzip libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libicu-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j2 pdo_mysql zip gd intl bcmath exif opcache \
+    && a2enmod rewrite && rm -rf /var/lib/apt/lists/*
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+WORKDIR /var/www/html
+COPY . .
+COPY --from=assets /app/public/build ./public/build
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts \
+    && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
+    && find public -type f \( -iname '*.php' -o -iname '*.php[0-9]' -o -iname '*.phtml' -o -iname '*.phar' \) ! -path public/index.php -delete \
+    && test -d public/admin && test ! -e public/web/uploadServer.php
+COPY docker/vercel/apache.conf /etc/apache2/conf-available/commerce.conf
+RUN a2enconf commerce && apache2ctl configtest
+COPY docker/vercel/entrypoint.sh /usr/local/bin/commerce-entrypoint
+RUN chmod +x /usr/local/bin/commerce-entrypoint
+ENTRYPOINT ["commerce-entrypoint"]
