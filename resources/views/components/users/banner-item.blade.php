@@ -45,6 +45,20 @@
             </div>
         @endif
     </div>
+@elseif (config('app.portfolio_demo'))
+    <section class="brand-banner brand-banner--demo" aria-label="Kiến trúc Commerce Lab">
+        <div>
+            <p class="demo-architecture__label">Kiến trúc hệ thống</p>
+            <h2>Commerce Lab</h2>
+            <p class="demo-architecture__description">Từ thao tác của người dùng đến dữ liệu và nghiệp vụ phía server.</p>
+        </div>
+        <ol class="demo-architecture__flow">
+            <li><span>01</span><div><strong>Catalogue &amp; Search</strong><p>Blade · Danh mục · Bộ lọc</p></div></li>
+            <li><span>02</span><div><strong>Laravel Backend</strong><p>Middleware · Validation · Service</p></div></li>
+            <li><span>03</span><div><strong>Database &amp; Inventory</strong><p>Transaction · Row locks · SQLite demo</p></div></li>
+        </ol>
+        <p class="demo-architecture__note">Checkout và tích hợp thanh toán không khả dụng trong bản demo công khai.</p>
+    </section>
 @else
     <div class="brand-banner brand-banner--fallback">
         <div class="brand-banner__fallback-copy">

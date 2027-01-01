@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use App\Repositories\Users\OrderRepository;
 use App\Repositories\Users\Contracts\OrdersRepositoryInterface;
+use App\Repositories\Users\OrderRepository;
 use Illuminate\Support\ServiceProvider;
 
 class UserRepositoryProvider extends ServiceProvider

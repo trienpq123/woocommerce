@@ -10,10 +10,12 @@ use App\Http\Controllers\Admin\DashboardWidgetController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductSpecController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\ReviewController;
@@ -76,23 +78,23 @@ Route::prefix('admin')->name('admin.')->middleware('security-headers')->group(fu
 
         // Notifications
         Route::prefix('notifications')->name('notifications.')->group(function () use ($can) {
-            Route::get('/', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->middleware($can('notifications.view'))->name('index');
-            Route::get('/unread', [\App\Http\Controllers\Admin\NotificationController::class, 'unread'])->middleware($can('notifications.view'))->name('unread');
-            Route::post('/{id}/read', [\App\Http\Controllers\Admin\NotificationController::class, 'markRead'])->middleware($can('notifications.update'))->name('read');
-            Route::post('/read-all', [\App\Http\Controllers\Admin\NotificationController::class, 'markAllRead'])->middleware($can('notifications.update'))->name('read-all');
-            Route::delete('/{id}', [\App\Http\Controllers\Admin\NotificationController::class, 'destroy'])->middleware($can('notifications.delete'))->name('destroy');
+            Route::get('/', [NotificationController::class, 'index'])->middleware($can('notifications.view'))->name('index');
+            Route::get('/unread', [NotificationController::class, 'unread'])->middleware($can('notifications.view'))->name('unread');
+            Route::post('/{id}/read', [NotificationController::class, 'markRead'])->middleware($can('notifications.update'))->name('read');
+            Route::post('/read-all', [NotificationController::class, 'markAllRead'])->middleware($can('notifications.update'))->name('read-all');
+            Route::delete('/{id}', [NotificationController::class, 'destroy'])->middleware($can('notifications.delete'))->name('destroy');
         });
 
         // Product Specs
         Route::prefix('product/{uuid}/specs')->name('product.specs.')->middleware($can('products.update'))->group(function () {
-            Route::post('/', [\App\Http\Controllers\Admin\ProductSpecController::class, 'store'])->name('store');
-            Route::post('/crawl', [\App\Http\Controllers\Admin\ProductSpecController::class, 'crawl'])->name('crawl');
+            Route::post('/', [ProductSpecController::class, 'store'])->name('store');
+            Route::post('/crawl', [ProductSpecController::class, 'crawl'])->name('crawl');
         });
 
         // Product Media (AJAX upload)
         Route::prefix('product/{uuid}/media')->name('product.media.')->middleware($can('products.update'))->group(function () {
-            Route::post('/', [\App\Http\Controllers\Admin\ProductController::class, 'uploadMedia'])->name('store');
-            Route::delete('/{mediaId}', [\App\Http\Controllers\Admin\ProductController::class, 'deleteMedia'])->name('destroy');
+            Route::post('/', [ProductController::class, 'uploadMedia'])->name('store');
+            Route::delete('/{mediaId}', [ProductController::class, 'deleteMedia'])->name('destroy');
         });
 
         // Export

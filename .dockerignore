@@ -1,0 +1,19 @@
+.git
+.env*
+vendor
+node_modules
+public/build
+public/storage
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+*.pem
+*.key
+*.sqlite
+*.sql
+
+# Public demo must not ship legacy upload scripts, back-office assets, or real retailer screenshots.
+public/web
+public/admin
+public/product_detail_screenshot.png

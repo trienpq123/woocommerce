@@ -4,6 +4,9 @@ namespace App\Services\Admin;
 
 use App\Repositories\Contracts\PermissionRepositoryInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Spatie\Permission\Models\Permission;
 
 class PermissionService
 {
@@ -18,7 +21,7 @@ class PermissionService
     }
 
     /**
-     * @return \Illuminate\Pagination\LengthAwarePaginator
+     * @return LengthAwarePaginator
      */
     public function getAll(array $request, $paginate = 10)
     {
@@ -28,7 +31,7 @@ class PermissionService
     /**
      * Get all roles
      *
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return Collection
      */
     public function getRoles()
     {
@@ -40,7 +43,7 @@ class PermissionService
      *
      * @param  array  $data
      *                       ['name' => string, 'roles' => array<integer>]
-     * @return \Spatie\Permission\Models\Permission
+     * @return Permission
      */
     public function create(array $data)
     {
@@ -52,7 +55,7 @@ class PermissionService
      *
      * @param  int  $id
      *                   The ID of the permission
-     * @return \Spatie\Permission\Models\Permission|null
+     * @return Permission|null
      */
     public function getById(int $id)
     {

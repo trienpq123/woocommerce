@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Users;
 
 use App\Http\Controllers\Controller;
+use App\Models\Orders;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class ProfileController extends Controller
@@ -12,7 +12,7 @@ class ProfileController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $orders = \App\Models\Orders::where('user_id', $user->id)
+        $orders = Orders::where('user_id', $user->id)
             ->latest()
             ->take(10)
             ->get();
@@ -27,14 +27,14 @@ class ProfileController extends Controller
 
         $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
-            'last_name'  => ['required', 'string', 'max:100'],
-            'phone'      => ['nullable', 'string', 'max:20'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
         $user->update([
             'first_name' => $request->first_name,
-            'last_name'  => $request->last_name,
-            'phone'      => $request->phone,
+            'last_name' => $request->last_name,
+            'phone' => $request->phone,
         ]);
 
         return redirect()->route('profile')->with('success', 'Cập nhật thông tin thành công');
@@ -43,8 +43,8 @@ class ProfileController extends Controller
     public function updatePassword(Request $request)
     {
         $request->validate([
-            'current_password'      => ['required'],
-            'new_password'          => ['required', 'min:8', 'confirmed'],
+            'current_password' => ['required'],
+            'new_password' => ['required', 'min:8', 'confirmed'],
         ]);
 
         $user = auth()->user();

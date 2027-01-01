@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Core\FieldRegistry\FieldManager;
 use App\Enums\ProductStatus;
 use App\Enums\ProductTypes;
 use App\Http\Controllers\Controller;
@@ -80,7 +81,7 @@ class ProductController extends Controller
             $variantAttributes = Attribute::with('attributeValues:id,attribute_id,name,slug')
                 ->select(['id', 'name', 'slug'])
                 ->get();
-            $specFields = \App\Core\FieldRegistry\FieldManager::all();
+            $specFields = FieldManager::all();
 
             return view('admin.pages.products.edit', compact('product', 'categories', 'productStatus', 'productTypes', 'products', 'specFields', 'variantAttributes'));
         } catch (\Throwable $th) {

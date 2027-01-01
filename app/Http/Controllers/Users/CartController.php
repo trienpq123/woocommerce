@@ -24,12 +24,12 @@ class CartController extends Controller
     public function addCart(AddCartRequest $request)
     {
         // Guest không được thêm giỏ hàng
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             return response()->json([
-                'status'        => false,
+                'status' => false,
                 'require_login' => true,
-                'message'       => 'Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.',
-                'redirect'      => session()->previousUrl() ?? url()->current(),
+                'message' => 'Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.',
+                'redirect' => session()->previousUrl() ?? url()->current(),
             ], 401);
         }
 

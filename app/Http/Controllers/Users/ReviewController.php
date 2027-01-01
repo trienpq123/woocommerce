@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Users;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminNotification;
 use App\Models\Orders;
+use App\Models\Product;
 use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -68,8 +70,8 @@ class ReviewController extends Controller
 
         // Admin notification
         try {
-            $product = \App\Models\Product::find($productId);
-            \App\Models\AdminNotification::notifyNewReview($review->id, $product?->title ?? "#{$productId}");
+            $product = Product::find($productId);
+            AdminNotification::notifyNewReview($review->id, $product?->title ?? "#{$productId}");
         } catch (\Throwable) {
         }
 

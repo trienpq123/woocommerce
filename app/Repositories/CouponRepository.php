@@ -22,12 +22,14 @@ class CouponRepository implements CouponRepositoryInterface
     {
         $coupon = Coupon::findOrFail($id);
         $coupon->update($data);
+
         return $coupon;
     }
 
     public function delete(int $id): bool
     {
         $coupon = Coupon::findOrFail($id);
+
         return $coupon->delete();
     }
 

@@ -16,21 +16,22 @@ class ProcessIPNJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $backoff = 10;
 
     public function __construct(
         public int $orderId,
         public string $gateway,
         public array $ipnData,
-    ) {
-    }
+    ) {}
 
     public function handle(PaymentGateFactory $gatewayFactory): void
     {
         $order = Orders::find($this->orderId);
 
-        if (!$order) {
+        if (! $order) {
             Log::error('[IPN Job] Order not found', ['orderId' => $this->orderId]);
+
             return;
         }
 

@@ -12,7 +12,7 @@ class ProvinceController extends Controller
 
     public function provinces(): JsonResponse
     {
-        $response = Http::timeout(5)->get(self::BASE_URL . '/p/');
+        $response = Http::timeout(5)->get(self::BASE_URL.'/p/');
 
         if ($response->failed()) {
             return response()->json(['error' => 'Không thể tải danh sách tỉnh thành'], 500);
@@ -23,25 +23,27 @@ class ProvinceController extends Controller
 
     public function districts(int $provinceCode): JsonResponse
     {
-        $response = Http::timeout(5)->get(self::BASE_URL . "/p/{$provinceCode}?depth=2");
+        $response = Http::timeout(5)->get(self::BASE_URL."/p/{$provinceCode}?depth=2");
 
         if ($response->failed()) {
             return response()->json(['error' => 'Không thể tải danh sách quận huyện'], 500);
         }
 
         $data = $response->json();
+
         return response()->json($data['districts'] ?? []);
     }
 
     public function wards(int $districtCode): JsonResponse
     {
-        $response = Http::timeout(5)->get(self::BASE_URL . "/d/{$districtCode}?depth=2");
+        $response = Http::timeout(5)->get(self::BASE_URL."/d/{$districtCode}?depth=2");
 
         if ($response->failed()) {
             return response()->json(['error' => 'Không thể tải danh sách phường xã'], 500);
         }
 
         $data = $response->json();
+
         return response()->json($data['wards'] ?? []);
     }
 }

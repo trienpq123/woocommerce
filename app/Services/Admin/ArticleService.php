@@ -88,7 +88,7 @@ class ArticleService
     private function resolveTagIds(string $tags): array
     {
         return collect(explode(',', $tags))
-            ->map(fn(string $tag) => $this->tagRepo->firstOrCreate(trim($tag))->id)
+            ->map(fn (string $tag) => $this->tagRepo->firstOrCreate(trim($tag))->id)
             ->toArray();
     }
 }

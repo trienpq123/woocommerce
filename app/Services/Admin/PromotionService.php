@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\Promotion;
 use Cache;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
@@ -11,13 +12,12 @@ class PromotionService
 {
     private const CACHE_TTL = 60 * 60 * 24; // 24 hours
 
-
     public function getAll(int $perPage = 15): LengthAwarePaginator
     {
         return Promotion::latest()->paginate($perPage);
     }
 
-    public function getActiveFlashSales(): \Illuminate\Database\Eloquent\Collection
+    public function getActiveFlashSales(): Collection
     {
         return Cache::remember($this->keyCache(), self::CACHE_TTL, fn () => Promotion::where('type', 'flash_sale')
             ->where('is_active', true)

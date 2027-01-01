@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Tags;
 use App\Repositories\Contracts\TagRepositoryInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 class TagRepository extends BaseRepository implements TagRepositoryInterface
 {
@@ -18,7 +19,7 @@ class TagRepository extends BaseRepository implements TagRepositoryInterface
      * Retrieve the most popular tags.
      *
      * @param  int  $limit  The maximum number of tags to return.
-     * @return \Illuminate\Database\Eloquent\Collection of popular tags.
+     * @return Collection of popular tags.
      */
     public function getPopularTags(int $limit = 10)
     {
@@ -29,7 +30,7 @@ class TagRepository extends BaseRepository implements TagRepositoryInterface
      * Search for tags with the given query.
      *
      * @param  int  $limit  default = 5
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return Collection
      */
     public function search(string $query, int $limit = 5)
     {

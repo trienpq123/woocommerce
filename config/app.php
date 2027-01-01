@@ -41,6 +41,9 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    // Public portfolio deployment only; normal application behavior is unchanged.
+    'portfolio_demo' => (bool) env('PORTFOLIO_DEMO_MODE', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

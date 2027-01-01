@@ -120,6 +120,12 @@ $(function () {
     };
 
     const updatePurchaseState = () => {
+        if (product.portfolio_demo) {
+            setStockMessage('Tồn kho giả lập: ' + Number(product.stock_quantity || 0) + ' sản phẩm.', 'neutral');
+            setButtonsEnabled(false);
+            return;
+        }
+
         if (!hasVariants) {
             renderVariantPrice(null);
 

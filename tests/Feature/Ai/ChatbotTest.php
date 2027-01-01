@@ -7,6 +7,8 @@ use App\Enums\ProductStatus;
 use App\Models\Product;
 use App\Services\Ai\Chat\ProductChatService;
 use App\Services\Ai\Chat\SmallTalk;
+use App\Services\Ai\Data\LlmRequest;
+use App\Services\Ai\Data\LlmResponse;
 use App\Services\Ai\Guard\PriceVerifier;
 use App\Services\Ai\Indexer;
 use App\Services\Ai\RagAnswerer;
@@ -192,7 +194,7 @@ class ChatbotTest extends AiTestCase
                 return 'broken';
             }
 
-            public function complete(\App\Services\Ai\Data\LlmRequest $request): \App\Services\Ai\Data\LlmResponse
+            public function complete(LlmRequest $request): LlmResponse
             {
                 throw new \RuntimeException('secret upstream detail: api key sk-123');
             }

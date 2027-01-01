@@ -15,7 +15,6 @@ return new class extends Migration
             // Add index for status column
             $table->index(['status']);
 
-
         });
     }
 

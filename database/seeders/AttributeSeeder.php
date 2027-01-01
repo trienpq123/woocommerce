@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\Attribute;
 use App\Enums\AttributeStatus;
+use App\Models\Attribute;
 use Illuminate\Database\Seeder;
 
 class AttributeSeeder extends Seeder

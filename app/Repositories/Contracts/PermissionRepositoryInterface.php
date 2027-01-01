@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use Illuminate\Pagination\LengthAwarePaginator;
+use Spatie\Permission\Models\Permission;
 
 interface PermissionRepositoryInterface
 {
@@ -14,17 +15,17 @@ interface PermissionRepositoryInterface
     public function paginate(int $perPage = 15): LengthAwarePaginator;
 
     /**
-     * @return \Spatie\Permission\Models\Permission
+     * @return Permission
      */
     public function find(int $id);
 
     /**
-     * @return \Spatie\Permission\Models\Permission
+     * @return Permission
      */
     public function create(array $data);
 
     /**
-     * @return \Spatie\Permission\Models\Permission
+     * @return Permission
      */
     public function update(int $id, array $data);
 

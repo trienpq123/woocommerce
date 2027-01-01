@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\Banners;
 use App\Repositories\Contracts\BannersRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class BannersService
 {
@@ -17,7 +18,7 @@ class BannersService
     }
 
     /**
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @return LengthAwarePaginator
      */
     public function getAll(array $request = [], ?int $perPage = null)
     {

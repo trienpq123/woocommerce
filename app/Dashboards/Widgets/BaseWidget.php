@@ -2,6 +2,8 @@
 
 namespace App\Dashboards\Widgets;
 
+use Illuminate\Contracts\Auth\Authenticatable;
+
 abstract class BaseWidget implements WidgetInterface
 {
     /**
@@ -10,7 +12,7 @@ abstract class BaseWidget implements WidgetInterface
      * If $roles is empty, all authenticated user can view the widget
      * Otherwise, only users have one of given roles can view the widget
      *
-     * @param  \Illuminate\Contracts\Auth\Authenticatable  $user
+     * @param  Authenticatable  $user
      * @param  string[]  $roles
      * @return bool
      */

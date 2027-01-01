@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Models\Article;
 use App\Repositories\Contracts\AttributeRepositoryInterface;
 use App\Repositories\Contracts\TagRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -51,7 +52,7 @@ class AttributeService
      * Retrieve a role by its ID.
      *
      * @param  $slug  The ID of the role to retrieve.
-     * @return \App\Models\Article || null The role with the given ID, or null if not found.
+     * @return Article || null The role with the given ID, or null if not found.
      */
     public function findBySlug($slug)
     {

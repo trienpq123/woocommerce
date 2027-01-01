@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-labelledby="title">
+<title id="title">Minh họa bàn phím cơ</title>
+<defs><pattern id="keys" width="34" height="34" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="29" height="29" rx="6" fill="#dbe7e8"/><path d="M9 9h9" stroke="#9aaeb4" stroke-width="2" stroke-linecap="round"/></pattern></defs>
+<rect width="640" height="440" rx="20" fill="#edf3f4"/>
+<ellipse cx="320" cy="328" rx="246" ry="26" fill="#c8d6d9"/>
+<rect x="78" y="125" width="484" height="205" rx="24" fill="#304d58"/>
+<rect x="86" y="116" width="468" height="205" rx="24" fill="#728e99"/>
+<rect x="103" y="132" width="434" height="137" rx="8" fill="url(#keys)"/>
+<rect x="105" y="276" width="49" height="29" rx="6" fill="#dbe7e8"/>
+<rect x="161" y="276" width="40" height="29" rx="6" fill="#dbe7e8"/>
+<rect x="208" y="276" width="178" height="29" rx="6" fill="#85dfc8"/>
+<rect x="393" y="276" width="40" height="29" rx="6" fill="#dbe7e8"/>
+<rect x="440" y="276" width="47" height="29" rx="6" fill="#dbe7e8"/>
+<rect x="494" y="276" width="40" height="29" rx="6" fill="#dbe7e8"/>
+<text x="320" y="391" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#26434e">MECHANICAL KEYBOARD · DEMO</text>
+</svg>

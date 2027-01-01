@@ -7,8 +7,8 @@ use App\Models\Attribute;
 use App\Models\Product;
 use App\Models\ProductVariants;
 use App\Repositories\Contracts\ProductRepositoryInterface;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -91,6 +91,7 @@ class ProductService
 
             if (is_array($image)) {
                 $images = array_merge($images, $image);
+
                 continue;
             }
 
@@ -310,11 +311,11 @@ class ProductService
                     continue;
                 }
 
-                    $productAttributeValues[] = [
-                        'product_id' => $product->id,
-                        'attribute_id' => $attributeId,
-                        'attribute_value_id' => $attributeValueId,
-                    ];
+                $productAttributeValues[] = [
+                    'product_id' => $product->id,
+                    'attribute_id' => $attributeId,
+                    'attribute_value_id' => $attributeValueId,
+                ];
             }
         }
 

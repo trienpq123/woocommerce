@@ -8,6 +8,7 @@ use App\Repositories\Contracts\MenuItemRepositoryInterface;
 use App\Repositories\Contracts\MenusRepositoryInterface;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class MenuService
@@ -43,7 +44,7 @@ class MenuService
     /**
      * Recursively build a menu tree from a collection of menu items.
      *
-     * @param  \Illuminate\Support\Collection  $items
+     * @param  Collection  $items
      */
     public function buildMenuTree($items, ?int $parentId = null): array
     {

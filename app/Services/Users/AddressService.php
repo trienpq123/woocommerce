@@ -39,6 +39,7 @@ class AddressService
         }
 
         $address->update($data);
+
         return $address->fresh();
     }
 

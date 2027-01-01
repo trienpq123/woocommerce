@@ -4,17 +4,16 @@ namespace App\Imports\Admin;
 
 use App\Enums\TopicStatus;
 use App\Models\Topic;
-use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\SkipsErrors;
 use Maatwebsite\Excel\Concerns\SkipsOnError;
-use Maatwebsite\Excel\Concerns\ToCollection;
+use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithValidation;
-use Maatwebsite\Excel\Concerns\ToModel;
 
-class TopicImport implements WithChunkReading, WithValidation, ToModel, SkipsOnError
+class TopicImport implements SkipsOnError, ToModel, WithChunkReading, WithValidation
 {
     use SkipsErrors;
+
     public function chunkSize(): int
     {
         return 100;

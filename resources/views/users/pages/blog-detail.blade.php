@@ -4,6 +4,16 @@
   <link rel="stylesheet" href="{{ asset('users/assets/css/blog.css') }}">
 @endpush
 @section('content')
+@if (config('app.portfolio_demo'))
+  <main class="storefront-main container mx-auto px-4 py-8">
+    <article class="surface-card max-w-4xl mx-auto p-8">
+      <a href="{{ route('blog') }}" class="brand-button-secondary">Engineering notes</a>
+      <h1 class="text-3xl font-bold mt-6 mb-4">{{ $article->title }}</h1>
+      <p class="text-gray-500 mb-6">Portfolio engineering note · {{ $article->created_at?->format('d/m/Y') }}</p>
+      <div class="prose max-w-none">{!! $article->content !!}</div>
+    </article>
+  </main>
+@else
   <main class="storefront-main container mx-auto px-4 py-8">
     <nav class="text-sm text-gray-500 mb-4" aria-label="Breadcrumb">
     <ol class="list-none p-0 inline-flex">
@@ -31,7 +41,7 @@
     <section class="lg:col-span-3 bg-white p-8 rounded-xl shadow-lg">
       <h1 class="text-4xl font-extrabold text-gray-900 mb-4 leading-tight" id="article-title">{{ $article->title }}</h1>
       <div class="flex items-center text-gray-500 text-sm mb-6 space-x-4">
-      <span><i class="fas fa-user-edit mr-1"></i> Bởi: {{ $article->user->name }}</span>
+      <span><i class="fas fa-user-edit mr-1"></i> Bởi: {{ $article->user?->name ?? 'Editorial team' }}</span>
       <span><i class="far fa-calendar-alt mr-1"></i> {{ $article->created_at->format('d/m/Y') }}</span>
       <span><i class="far fa-eye mr-1"></i> chưa làm lượt xem</span>
       <span><i class="far fa-comment-dots mr-1"></i> chưa làm bình luận</span>
@@ -191,7 +201,10 @@
     </aside>
     </div>
   </main>
+@endif
 @endsection
 @push('scripts')
-  <script src="{{ asset('users/assets/js/blog.js') }}"></script>
+  @unless (config('app.portfolio_demo'))
+    <script src="{{ asset('users/assets/js/blog.js') }}"></script>
+  @endunless
 @endpush

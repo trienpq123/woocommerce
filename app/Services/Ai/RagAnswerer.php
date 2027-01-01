@@ -5,6 +5,7 @@ namespace App\Services\Ai;
 use App\Services\Ai\Data\LlmRequest;
 use App\Services\Ai\Data\RagAnswer;
 use App\Services\Ai\Data\SearchHit;
+use App\Services\Ai\Exceptions\AiRateLimitedException;
 use App\Services\Ai\Guard\AskLimiter;
 use App\Services\Ai\Guard\OutputFilter;
 use App\Services\Ai\Guard\ScopeGuard;
@@ -42,7 +43,7 @@ TXT;
      *
      * @param  array{feature?:string,limit?:int,filter?:array<string,scalar>,extra_system?:string,min_score?:float,actor?:string,internal?:bool}  $options
      *
-     * @throws \App\Services\Ai\Exceptions\AiRateLimitedException khi người này hỏi quá nhanh
+     * @throws AiRateLimitedException khi người này hỏi quá nhanh
      */
     public function answer(string $collection, string $question, array $options = []): RagAnswer
     {
@@ -70,7 +71,7 @@ TXT;
      * @param  list<SearchHit>  $hits
      * @param  array{feature?:string,extra_system?:string,actor?:string,internal?:bool}  $options
      *
-     * @throws \App\Services\Ai\Exceptions\AiRateLimitedException
+     * @throws AiRateLimitedException
      */
     public function answerFrom(array $hits, string $question, array $options = []): RagAnswer
     {

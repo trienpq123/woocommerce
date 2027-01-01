@@ -4,11 +4,13 @@ namespace Database\Factories;
 
 use App\Enums\AdminStatus;
 use App\Enums\RoleStatus;
+use App\Models\Admin;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Admin>
+ * @extends Factory<Admin>
  */
 class AdminFactory extends Factory
 {
@@ -20,7 +22,7 @@ class AdminFactory extends Factory
     public function definition(): array
     {
         return [
-            'uuid' => \Illuminate\Support\Str::uuid(),
+            'uuid' => Str::uuid(),
             'first_name' => 'Tcode',
             'last_name' => 'Admin',
             'email' => 't.code@gmail.com',

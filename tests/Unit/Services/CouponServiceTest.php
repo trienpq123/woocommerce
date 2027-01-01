@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services;
 
 use App\Models\Coupon;
+use App\Models\Orders;
 use App\Models\User;
 use App\Services\Users\CouponService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -229,9 +230,9 @@ class CouponServiceTest extends TestCase
             'is_active' => true,
             'used_count' => 0,
         ]);
-        $order = \App\Models\Orders::factory()->create();
+        $order = Orders::factory()->create();
         // coupon_usages.user_id has a FK to users (T12), so the user must exist.
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
 
         $this->couponService->recordUsage($coupon->id, $order->id, $user->id);
 
@@ -253,7 +254,7 @@ class CouponServiceTest extends TestCase
             'value' => 10,
             'is_active' => true,
         ]);
-        $order = \App\Models\Orders::factory()->create();
+        $order = Orders::factory()->create();
 
         $this->couponService->recordUsage($coupon->id, $order->id, null);
 

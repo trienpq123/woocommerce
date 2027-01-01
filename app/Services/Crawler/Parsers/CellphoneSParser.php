@@ -7,6 +7,7 @@ use App\Services\Security\OutboundUrlGuard;
 use App\Services\Security\UnsafeUrlException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * CellphoneSParser — crawl thông số kỹ thuật từ trang sản phẩm CellphoneS.
@@ -90,7 +91,7 @@ class CellphoneSParser
         $specs = [];
 
         // Thử parse bằng DomCrawler nếu có
-        if (class_exists(\Symfony\Component\DomCrawler\Crawler::class)) {
+        if (class_exists(Crawler::class)) {
             $specs = $this->parseWithDomCrawler($html);
         }
 
@@ -106,7 +107,7 @@ class CellphoneSParser
 
     private function parseWithDomCrawler(string $html): array
     {
-        $crawler = new \Symfony\Component\DomCrawler\Crawler($html);
+        $crawler = new Crawler($html);
         $specs = [];
         $fields = FieldManager::all();
 

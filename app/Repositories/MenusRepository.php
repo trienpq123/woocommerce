@@ -46,8 +46,8 @@ class MenusRepository extends BaseRepository implements MenusRepositoryInterface
      * Retrieve a menu by its ID along with its associated menu items.
      *
      * @param  int  $id  The ID of the menu to retrieve.
-     * @return \App\Models\Menus|null The menu with the given ID, including its
-     *                                associated menu items, or null if the menu is not found.
+     * @return Menus|null The menu with the given ID, including its
+     *                    associated menu items, or null if the menu is not found.
      */
     public function getMenus(int $id): ?Menus
     {

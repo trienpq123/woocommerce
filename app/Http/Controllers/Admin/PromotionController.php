@@ -14,27 +14,29 @@ class PromotionController extends Controller
     public function index()
     {
         $promotions = $this->promotionService->getAll();
+
         return view('admin.pages.promotion.index', compact('promotions'));
     }
 
     public function create()
     {
         $products = Product::where('status', 1)->orderBy('title')->get();
+
         return view('admin.pages.promotion.create', compact('products'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'           => 'required|string|max:150',
-            'type'           => 'required|in:flash_sale,percent,fixed',
+            'name' => 'required|string|max:150',
+            'type' => 'required|in:flash_sale,percent,fixed',
             'discount_value' => 'required|numeric|min:0',
-            'starts_at'      => 'required|date',
-            'ends_at'        => 'required|date|after:starts_at',
-            'is_active'      => 'boolean',
-            'description'    => 'nullable|string',
-            'product_ids'    => 'nullable|array',
-            'product_ids.*'  => 'exists:products,id',
+            'starts_at' => 'required|date',
+            'ends_at' => 'required|date|after:starts_at',
+            'is_active' => 'boolean',
+            'description' => 'nullable|string',
+            'product_ids' => 'nullable|array',
+            'product_ids.*' => 'exists:products,id',
         ]);
 
         $this->promotionService->create($data);
@@ -47,21 +49,22 @@ class PromotionController extends Controller
         $promotion = $this->promotionService->findById($id);
         $products = Product::where('status', 1)->orderBy('title')->get();
         $selectedProductIds = $promotion->products->pluck('id')->toArray();
+
         return view('admin.pages.promotion.edit', compact('promotion', 'products', 'selectedProductIds'));
     }
 
     public function update(Request $request, int $id)
     {
         $data = $request->validate([
-            'name'           => 'required|string|max:150',
-            'type'           => 'required|in:flash_sale,percent,fixed',
+            'name' => 'required|string|max:150',
+            'type' => 'required|in:flash_sale,percent,fixed',
             'discount_value' => 'required|numeric|min:0',
-            'starts_at'      => 'required|date',
-            'ends_at'        => 'required|date|after:starts_at',
-            'is_active'      => 'boolean',
-            'description'    => 'nullable|string',
-            'product_ids'    => 'nullable|array',
-            'product_ids.*'  => 'exists:products,id',
+            'starts_at' => 'required|date',
+            'ends_at' => 'required|date|after:starts_at',
+            'is_active' => 'boolean',
+            'description' => 'nullable|string',
+            'product_ids' => 'nullable|array',
+            'product_ids.*' => 'exists:products,id',
         ]);
 
         $this->promotionService->update($id, $data);
@@ -72,6 +75,7 @@ class PromotionController extends Controller
     public function destroy(int $id)
     {
         $this->promotionService->delete($id);
+
         return back()->with('success', 'Xóa khuyến mãi thành công.');
     }
 }

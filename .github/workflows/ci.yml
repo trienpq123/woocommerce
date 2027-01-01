@@ -19,7 +19,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           extensions: mbstring, bcmath, ctype, curl, dom, fileinfo, gd, intl, json, pdo, pdo_sqlite, sqlite3, tokenizer, xml, zip
           coverage: none
 
@@ -82,7 +82,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           extensions: mbstring, bcmath, ctype, curl, dom, fileinfo, gd, intl, json, pdo, pdo_mysql, pcntl, posix, tokenizer, xml, zip
           coverage: none
 
@@ -131,7 +131,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           coverage: none
 
       - name: Install dependencies

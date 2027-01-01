@@ -7,8 +7,8 @@ use App\Enums\MenuItemTypes;
 use App\Enums\MenuLocation;
 use App\Models\Article;
 use App\Models\Category;
-use App\Models\Product;
 use App\Models\MenuItem;
+use App\Models\Product;
 use App\Repositories\Contracts\MenusRepositoryInterface;
 use Illuminate\Support\Collection;
 

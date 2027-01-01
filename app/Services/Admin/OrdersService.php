@@ -35,7 +35,7 @@ class OrdersService
     /**
      * Create a new topic.
      *
-     * @return \App\Models\Orders
+     * @return Orders
      */
     public function create(array $data)
     {

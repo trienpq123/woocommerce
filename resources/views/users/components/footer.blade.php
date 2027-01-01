@@ -1,3 +1,10 @@
+@if (config('app.portfolio_demo'))
+  <footer class="brand-footer"><div class="brand-frame brand-footer__panel">
+    <h2 class="brand-footer__title">Laravel Commerce Lab</h2>
+    <p class="brand-footer__desc">Portfolio kỹ thuật cá nhân · Dữ liệu minh họa, không liên kết với nhà bán lẻ.</p>
+    <a href="{{ route('blog') }}" class="brand-button-secondary">Góc kỹ thuật</a>
+  </div></footer>
+@else
 <footer class="brand-footer">
   <div class="brand-frame">
     <div class="brand-footer__panel">
@@ -59,3 +66,5 @@
     </div>
   </div>
 </footer>
+
+@endif

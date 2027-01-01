@@ -3,17 +3,18 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\Tags;
+use Illuminate\Database\Eloquent\Collection;
 
 interface TagRepositoryInterface
 {
     /**
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return Collection
      */
     public function getPopularTags(int $limit = 10);
 
     /**
      * @param  int  $limit  default = 5
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return Collection
      */
     public function search(string $query, int $limit = 5);
 

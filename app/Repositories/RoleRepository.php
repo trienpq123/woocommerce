@@ -49,7 +49,7 @@ class RoleRepository extends BaseRepository implements RoleRepositoryInterface
      * Create a new role with the given data.
      *
      * @param  array  $data  The data for creating the role, including 'name' and optionally 'permissions'.
-     * @return \Spatie\Permission\Models\Role The newly created role.
+     * @return Role The newly created role.
      */
     public function create(array $data): Role
     {
@@ -73,7 +73,7 @@ class RoleRepository extends BaseRepository implements RoleRepositoryInterface
      *
      * @param  int  $id  The ID of the role to update.
      * @param  array  $data  The data for updating the role, including 'name' and optionally 'permissions'.
-     * @return \Spatie\Permission\Models\Role The updated role.
+     * @return Role The updated role.
      */
     public function update(int $id, array $data): Role
     {
@@ -101,7 +101,7 @@ class RoleRepository extends BaseRepository implements RoleRepositoryInterface
      *
      * @param  int  $roleId  The ID of the role to sync permissions for.
      * @param  array  $permissionIds  The IDs of the permissions to sync.
-     * @return \Spatie\Permission\Models\Role The role with synced permissions.
+     * @return Role The role with synced permissions.
      */
     public function syncPermissions(int $roleId, array $permissionIds): Role
     {

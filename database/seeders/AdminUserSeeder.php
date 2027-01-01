@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Admin;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -26,9 +27,9 @@ class AdminUserSeeder extends Seeder
         }
 
         // Seed test user for frontend login
-        $user = \App\Models\User::where('email', 'test@example.com')->first();
+        $user = User::where('email', 'test@example.com')->first();
         if (! $user) {
-            \App\Models\User::create([
+            User::create([
                 'first_name' => 'Test',
                 'last_name' => 'User',
                 'email' => 'test@example.com',

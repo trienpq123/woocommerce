@@ -52,6 +52,8 @@ namespace App\Helpers {
 }
 
 namespace {
+    use App\Helpers\BreadcrumbHelper;
+
     if (! function_exists('breadcrumb_add')) {
         /**
          * Thêm breadcrumb.
@@ -63,7 +65,7 @@ namespace {
          */
         function breadcrumb_add($title, $url = null, $icon = '')
         {
-            \App\Helpers\BreadcrumbHelper::add($title, $url, $icon);
+            BreadcrumbHelper::add($title, $url, $icon);
         }
     }
 
@@ -75,7 +77,7 @@ namespace {
          */
         function breadcrumb_render()
         {
-            return \App\Helpers\BreadcrumbHelper::render();
+            return BreadcrumbHelper::render();
         }
     }
 
@@ -87,7 +89,7 @@ namespace {
          */
         function breadcrumb_clear()
         {
-            \App\Helpers\BreadcrumbHelper::reset();
+            BreadcrumbHelper::reset();
         }
     }
 }

@@ -11,13 +11,12 @@ use Illuminate\Http\Request;
 
 class CouponController extends Controller
 {
-    public function __construct(protected CouponService $couponService)
-    {
-    }
+    public function __construct(protected CouponService $couponService) {}
 
     public function index()
     {
         $coupons = $this->couponService->getAll();
+
         return view('admin.pages.coupon.index', compact('coupons'));
     }
 
@@ -99,6 +98,7 @@ class CouponController extends Controller
     public function destroy(int $id)
     {
         $this->couponService->delete($id);
+
         return back()->with('success', 'Xóa mã giảm giá thành công.');
     }
 }
