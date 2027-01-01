@@ -16,6 +16,14 @@ case "$APP_URL" in https://*) ;; *) echo "APP_URL must use HTTPS" >&2; exit 1;; 
 : "${DB_PASSWORD:?Set DB password}"
 : "${MYSQL_ATTR_SSL_CA:?Use the provider trusted TLS CA file}"
 [ -r "$MYSQL_ATTR_SSL_CA" ] || { echo "Database TLS CA unreadable" >&2; exit 1; }
+# Container runtimes may reserve or override AWS_* variables. Prefer the
+# app-specific namespace for S3-compatible storage; keep legacy env support.
+export AWS_ACCESS_KEY_ID="${WC_S3_ACCESS_KEY_ID:-${AWS_ACCESS_KEY_ID:-}}"
+export AWS_SECRET_ACCESS_KEY="${WC_S3_SECRET_ACCESS_KEY:-${AWS_SECRET_ACCESS_KEY:-}}"
+export AWS_DEFAULT_REGION="${WC_S3_REGION:-${AWS_DEFAULT_REGION:-}}"
+export AWS_BUCKET="${WC_S3_BUCKET:-${AWS_BUCKET:-}}"
+export AWS_ENDPOINT="${WC_S3_ENDPOINT:-${AWS_ENDPOINT:-}}"
+export AWS_USE_PATH_STYLE_ENDPOINT="${WC_S3_PATH_STYLE:-${AWS_USE_PATH_STYLE_ENDPOINT:-true}}"
 # We do not silently replace writable public media with ephemeral disk.
 [ "${PUBLIC_STORAGE_DRIVER:-}" = "s3" ] || { echo "Durable public-media S3-compatible storage must be configured" >&2; exit 1; }
 : "${AWS_ACCESS_KEY_ID:?Set a scoped public-media bucket key ID}"
