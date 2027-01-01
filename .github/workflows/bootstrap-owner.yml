@@ -57,13 +57,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$DB_PASSWORD"
-          test "${#WC_OWNER_PASSWORD}" -ge 16
+          if [[ -z "$DB_PASSWORD" ]]; then
+            echo "::error::Bootstrap database secret is missing."
+            exit 1
+          fi
+          if [[ "${#WC_OWNER_PASSWORD}" -lt 16 ]]; then
+            echo "::error::Owner password must be at least 16 characters."
+            exit 1
+          fi
           if [[ "$WC_OWNER_PASSWORD" == *$'\n'* || "$WC_OWNER_PASSWORD" == *$'\r'* ]]; then
             echo "Password must be a single line."
             exit 1
           fi
-          test -r "$MYSQL_ATTR_SSL_CA"
+          if [[ ! -r "$MYSQL_ATTR_SSL_CA" ]]; then
+            echo "::error::TLS CA certificate file is unreadable."
+            exit 1
+          fi
           php -r '
             $pdo = new PDO(
               "mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE").";charset=utf8mb4",
