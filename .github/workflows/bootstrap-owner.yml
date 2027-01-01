@@ -1,0 +1,82 @@
+name: WooCommerce bootstrap first owner
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: woocommerce-production-owner-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap-owner:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Run the exact reviewed/deployed source, not a moving branch.
+      - uses: actions/checkout@v4
+        with:
+          ref: 74a644c120b5067a19a830b49672ee907be9dad0
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, bcmath, ctype, curl, dom, fileinfo, gd, intl, json, pdo, pdo_mysql, tokenizer, xml, zip
+          coverage: none
+
+      - name: Install locked production dependencies
+        run: composer install --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Verify TLS and create first WooCommerce owner
+        env:
+          APP_ENV: production
+          APP_DEBUG: 'false'
+          APP_URL: https://woocommerce-pi.vercel.app
+          DB_CONNECTION: mysql
+          DB_HOST: gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+          DB_PORT: '4000'
+          DB_DATABASE: woocommerce
+          DB_USERNAME: 39Pe4vNHFKc3oif.wc_bootstrap
+          DB_PASSWORD: ${{ secrets.WC_BOOTSTRAP_DB_PASSWORD }}
+          WC_OWNER_PASSWORD: ${{ secrets.WC_OWNER_PASSWORD }}
+          MYSQL_ATTR_SSL_CA: /etc/ssl/certs/ca-certificates.crt
+          SESSION_DRIVER: database
+          CACHE_STORE: database
+          QUEUE_CONNECTION: sync
+          LOG_CHANNEL: stderr
+          PORTFOLIO_DEMO_MODE: 'false'
+          PORTFOLIO_LEARNING_MODE: 'true'
+          PAYMENT_ENABLED_METHODS: cod
+          PAYMENT_CONFIRM_ON_RETURN: 'false'
+          AI_ENABLED: 'false'
+          MAIL_MAILER: array
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DB_PASSWORD"
+          test "${#WC_OWNER_PASSWORD}" -ge 16
+          if [[ "$WC_OWNER_PASSWORD" == *$'\n'* || "$WC_OWNER_PASSWORD" == *$'\r'* ]]; then
+            echo "Password must be a single line."
+            exit 1
+          fi
+          test -r "$MYSQL_ATTR_SSL_CA"
+          php -r '
+            $pdo = new PDO(
+              "mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE").";charset=utf8mb4",
+              getenv("DB_USERNAME"), getenv("DB_PASSWORD"),
+              [PDO::MYSQL_ATTR_SSL_CA => getenv("MYSQL_ATTR_SSL_CA"),
+               PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => true,
+               PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+            );
+            if ($pdo->query("SELECT DATABASE()")->fetchColumn() !== "woocommerce") exit(1);
+            $cipher = $pdo->query("SHOW STATUS LIKE \"Ssl_cipher\"")->fetch(PDO::FETCH_NUM);
+            if (!$cipher || empty($cipher[1])) exit(1);
+            echo "Dedicated database and verified TLS: PASS\n";
+          '
+          php artisan package:discover --no-interaction
+          # Only execute the existing guarded command; no default accounts or seeds.
+          printf 'yes\n%s\n%s\n' "$WC_OWNER_PASSWORD" "$WC_OWNER_PASSWORD" | php artisan commerce:bootstrap-owner anhtrienpq123@gmail.com --no-ansi
