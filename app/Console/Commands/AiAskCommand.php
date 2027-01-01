@@ -3,9 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Services\Ai\Exceptions\AiException;
+use App\Services\Ai\KnowledgeRegistry;
 use App\Services\Ai\RagAnswerer;
 use App\Services\Ai\Retriever;
 use Illuminate\Console\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 class AiAskCommand extends Command
 {
@@ -18,8 +20,8 @@ class AiAskCommand extends Command
         $collection = $this->argument('collection');
         $question = $this->argument('question');
 
-        if (! in_array($collection, app(\App\Services\Ai\KnowledgeRegistry::class)->collections(), true)) {
-            $this->error("Không có collection '$collection'. Hiện có: ".implode(', ', app(\App\Services\Ai\KnowledgeRegistry::class)->collections()));
+        if (! in_array($collection, app(KnowledgeRegistry::class)->collections(), true)) {
+            $this->error("Không có collection '$collection'. Hiện có: ".implode(', ', app(KnowledgeRegistry::class)->collections()));
 
             return self::FAILURE;
         }
@@ -31,7 +33,7 @@ class AiAskCommand extends Command
             } else {
                 $answer = $rag->answer($collection, $question, ['internal' => true]);
                 $hits = $answer->sources;
-                $this->line(\Symfony\Component\Console\Formatter\OutputFormatter::escape($answer->text));
+                $this->line(OutputFormatter::escape($answer->text));
                 $this->newLine();
             }
         } catch (AiException $e) {

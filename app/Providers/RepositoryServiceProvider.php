@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\CancelsOrders;
 use App\Repositories\ArticleRepository;
 use App\Repositories\AttributeRepository;
 use App\Repositories\BannersRepository;
@@ -36,6 +37,7 @@ use App\Repositories\SettingRepository;
 use App\Repositories\TagRepository;
 use App\Repositories\TopicRepository;
 use App\Repositories\UserRepository;
+use App\Services\Users\OrderCancellationService;
 use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
@@ -63,7 +65,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->singleton(OrdersRepositoryInterface::class, OrdersRepository::class);
         $this->app->singleton(AttributeRepositoryInterface::class, AttributeRepository::class);
         $this->app->singleton(CouponRepositoryInterface::class, CouponRepository::class);
-        $this->app->bind(\App\Contracts\CancelsOrders::class, \App\Services\Users\OrderCancellationService::class);
+        $this->app->bind(CancelsOrders::class, OrderCancellationService::class);
     }
 
     /**

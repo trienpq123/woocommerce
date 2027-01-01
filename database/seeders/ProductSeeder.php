@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ProductStatus;
+use App\Enums\ProductTypes;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
@@ -26,10 +28,10 @@ class ProductSeeder extends Seeder
                         $productArray['image'] = json_encode($productArray['image']);
                     }
                     // Cast enum to value for bulk insert
-                    if ($productArray['status'] instanceof \App\Enums\ProductStatus) {
+                    if ($productArray['status'] instanceof ProductStatus) {
                         $productArray['status'] = $productArray['status']->value;
                     }
-                    if ($productArray['types'] instanceof \App\Enums\ProductTypes) {
+                    if ($productArray['types'] instanceof ProductTypes) {
                         $productArray['types'] = $productArray['types']->value;
                     }
 

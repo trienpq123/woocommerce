@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Repositories\Contracts\DashboardWidgetRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class DashboardWidgetService
 {
@@ -18,7 +19,7 @@ class DashboardWidgetService
      *
      * @param  array  $request  Optional filters for the roles, such as 'name'.
      * @param  int  $perPage  The number of roles per page for pagination. Default is 15.
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator Paginated list of roles.
+     * @return LengthAwarePaginator Paginated list of roles.
      */
     public function getAll(array $request, int $perPage = 15)
     {

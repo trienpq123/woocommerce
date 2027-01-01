@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Services\Users\ArticleService;
 use App\Services\Users\BannerService;
 use App\Services\Users\CategoryService;
-use App\Services\Users\PromotionService;
 use App\Services\Users\ProductCatalogService;
+use App\Services\Users\PromotionService;
 use App\Services\Users\TopicService;
 use Illuminate\Http\Request;
 

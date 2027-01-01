@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Repositories\Contracts\SettingRepositoryInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 class SettingService
@@ -17,7 +18,7 @@ class SettingService
     /**
      * Retrieve all settings.
      *
-     * @return \Illuminate\Support\Collection
+     * @return Collection
      */
     public function all()
     {

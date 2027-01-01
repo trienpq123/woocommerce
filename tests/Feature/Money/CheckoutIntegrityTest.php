@@ -7,11 +7,14 @@ use App\Enums\ProductStockStatus;
 use App\Jobs\OrderConfirmationJob;
 use App\Models\CouponUsage;
 use App\Models\Orders;
+use App\Models\Product;
 use App\Models\ProductVariants;
 use App\Models\User;
 use App\Notifications\OrderConfirmation;
+use App\Services\Payment\PaymentService;
 use App\Services\Users\CheckoutService;
 use App\Services\Users\CouponService;
+use App\Services\Users\ProductService;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
@@ -102,10 +105,10 @@ class CheckoutIntegrityTest extends MoneyTestCase
     {
         // Simulates a lost race: the in-memory model still says 5 but the row only has 1 left.
         $product = $this->makeProduct(['stock_quantity' => 5]);
-        \App\Models\Product::whereKey($product->id)->update(['stock_quantity' => 1]);
+        Product::whereKey($product->id)->update(['stock_quantity' => 1]);
 
         try {
-            app(\App\Services\Users\ProductService::class)->decrementStock($product, null, 3);
+            app(ProductService::class)->decrementStock($product, null, 3);
             $this->fail('Decrement beyond the stock in the row must fail.');
         } catch (\InvalidArgumentException) {
         }
@@ -162,7 +165,7 @@ class CheckoutIntegrityTest extends MoneyTestCase
         $user = User::factory()->create();
         $order = $this->checkout($user, [$this->cartLine($this->makeProduct(), 1)]);
 
-        app(\App\Services\Payment\PaymentService::class)->buildPaymentGateway($order->fresh());
+        app(PaymentService::class)->buildPaymentGateway($order->fresh());
 
         Queue::assertNotPushed(OrderConfirmationJob::class);
         Notification::assertSentToTimes($order, OrderConfirmation::class, 1);

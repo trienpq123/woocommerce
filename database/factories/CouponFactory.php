@@ -4,13 +4,14 @@ namespace Database\Factories;
 
 use App\Enums\CouponStatus;
 use App\Enums\CouponType;
+use App\Models\Coupon;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Mặc định là coupon "đang hoạt động, không giới hạn": các state quyết định
  * trạng thái tường minh, không dùng giá trị ngẫu nhiên cho các trường ảnh hưởng tính hợp lệ.
  *
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Coupon>
+ * @extends Factory<Coupon>
  */
 class CouponFactory extends Factory
 {

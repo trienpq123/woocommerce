@@ -4,6 +4,7 @@ namespace Tests\Feature\Security;
 
 use App\Enums\AdminStatus;
 use App\Enums\RoleStatus;
+use App\Http\Middleware\SecurityHeaders;
 use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -453,7 +454,7 @@ class AdminAuthTest extends TestCase
             $this->assertStringContainsString("frame-ancestors 'none'", $response->headers->get('Content-Security-Policy'));
         }
 
-        $headers = (new \App\Http\Middleware\SecurityHeaders)->handle(request(), fn () => response('ok'))->headers;
+        $headers = (new SecurityHeaders)->handle(request(), fn () => response('ok'))->headers;
         $this->assertSame('strict-origin-when-cross-origin', $headers->get('Referrer-Policy'));
         $this->assertStringContainsString('https://cdnjs.cloudflare.com', $headers->get('Content-Security-Policy'));
     }

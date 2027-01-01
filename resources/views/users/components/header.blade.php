@@ -1,5 +1,6 @@
 @php $cartCount = count(app(\App\Services\Users\CartService::class)->getCart()); @endphp
 
+@unless (config('app.portfolio_demo'))
 <div class="brand-topbar">
   <div class="brand-frame brand-topbar__inner">
     <div class="brand-topbar__list">
@@ -12,6 +13,7 @@
     </div>
   </div>
 </div>
+@endunless
 
 <header class="brand-header">
   <div class="brand-frame">
@@ -19,26 +21,27 @@
       <a href="{{ route('index') }}" class="brand-logo">
         <span class="brand-logo__badge"><i class="fas fa-mobile-screen-button"></i></span>
         <span>
-          <strong class="brand-logo__title">HoangHaMobile</strong>
-          <span class="brand-logo__subtitle">Modern Tech Lifestyle Store</span>
+          <strong class="brand-logo__title">{{ config('app.portfolio_demo') ? 'Commerce Lab' : 'HoangHaMobile' }}</strong>
+          <span class="brand-logo__subtitle">{{ config('app.portfolio_demo') ? 'Engineering Portfolio' : 'Modern Tech Lifestyle Store' }}</span>
         </span>
       </a>
 
       <div class="brand-search">
         <form action="{{ route('search') }}" method="get" class="brand-search__form head-search">
-          <input type="search" placeholder="Tim kiem smartphone, laptop, phu kien..." name="query" value="{{ request('query') }}">
+          <input type="search" placeholder="Tìm kiếm sản phẩm, phụ kiện..." name="query" value="{{ request('query') }}">
           <button type="submit" class="brand-search__submit" aria-label="Search">
             <i class="fas fa-magnifying-glass"></i>
           </button>
         </form>
         <div class="brand-search__dropdown absolute left-0 right-0 z-50 hidden" id="search-results">
           <div class="surface-card p-4">
-            <h3 class="text-base font-bold text-slate-900 mb-3">Ket qua tim kiem nhanh</h3>
+            <h3 class="text-base font-bold text-slate-900 mb-3">Kết quả tìm kiếm nhanh</h3>
             <ul class="space-y-2 products"></ul>
           </div>
         </div>
       </div>
 
+      @unless (config('app.portfolio_demo'))
       <div class="brand-actions">
         @auth
           <div class="relative" x-data="{ open: false }" @click.outside="open = false">
@@ -99,6 +102,7 @@
           </span>
         </a>
       </div>
+      @endunless
     </div>
   </div>
 </header>

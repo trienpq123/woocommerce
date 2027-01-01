@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Users;
 
 use App\Http\Controllers\Controller;
+use App\Models\Review;
 use App\Services\Users\ProductService;
 use Illuminate\Http\Request;
 
@@ -24,7 +25,7 @@ class ProductDetailController extends Controller
         $relatedProducts = $this->productService->getRelatedProducts($product, 4);
         $productVariants = $this->productService->getProductVariants($product->id);
         $productAttributes = $this->productService->getProductAttributes($product->id);
-        $reviews = \App\Models\Review::with('user')
+        $reviews = Review::with('user')
             ->where('product_id', $product->id)
             ->where('is_approved', true)
             ->latest()

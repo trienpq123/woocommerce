@@ -5,6 +5,7 @@ namespace Tests\Feature\Ai;
 use App\Enums\ProductStatus;
 use App\Jobs\Ai\SyncKnowledgeSource;
 use App\Models\AiDocument;
+use App\Models\Category;
 use App\Models\Product;
 use App\Services\Ai\Indexer;
 use App\Services\Ai\RagAnswerer;
@@ -125,7 +126,7 @@ class RagAndProductKnowledgeTest extends AiTestCase
 
     public function test_indexed_document_contains_category_name(): void
     {
-        $category = \App\Models\Category::factory()->create(['name' => 'Điện thoại gập']);
+        $category = Category::factory()->create(['name' => 'Điện thoại gập']);
         Product::factory()->create(['title' => 'Z Flip', 'status' => 'published', 'category_id' => $category->id, 'price' => 1000]);
 
         app(Indexer::class)->indexCollection('products');

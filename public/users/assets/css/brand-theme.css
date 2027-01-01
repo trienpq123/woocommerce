@@ -892,6 +892,28 @@ body.brand-storefront a {
         linear-gradient(135deg, #eff8ff 0%, #ffffff 45%, #f8fafc 100%);
 }
 
+/* Architecture card is exclusive to the read-only portfolio. */
+.brand-banner--demo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+    padding: clamp(24px, 4vw, 42px);
+    background: #102b39;
+    color: #fff;
+    border: 1px solid #254552;
+}
+.brand-banner--demo h2 { margin-top: 8px; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; line-height: 1.1; }
+.demo-architecture__label { color: #87e1cc; font-weight: 700; font-size: 14px; }
+.demo-architecture__description, .demo-architecture__note { color: #c8dee3; line-height: 1.6; }
+.demo-architecture__description { margin-top: 12px; }
+.demo-architecture__flow { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.demo-architecture__flow li { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #42636e; }
+.demo-architecture__flow li > span { color: #87e1cc; font-weight: 800; font-size: 14px; }
+.demo-architecture__flow li strong { display: block; font-size: 17px; }
+.demo-architecture__flow li p { color: #c8dee3; font-size: 13px; margin-top: 3px; overflow-wrap: anywhere; }
+.demo-architecture__note { font-size: 13px; border-top: 1px solid #42636e; padding-top: 15px; }
+
 .brand-banner__fallback-copy,
 .brand-banner__fallback-cards {
     position: relative;
@@ -1018,6 +1040,34 @@ body.brand-storefront a {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 18px;
+}
+
+/* The portfolio has a small catalogue; do not leave two empty desktop columns. */
+.brand-storefront--demo .home-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.brand-storefront--demo .brand-product-card__media {
+    aspect-ratio: 16 / 11;
+    background: #edf3f4;
+}
+
+.brand-storefront--demo .brand-product-card__media img,
+.brand-storefront--demo #product-grid img {
+    object-fit: contain;
+    background: #edf3f4;
+}
+
+@media (max-width: 991.98px) {
+    .brand-storefront--demo .home-products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .brand-storefront--demo .home-products-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .home-categories-grid {

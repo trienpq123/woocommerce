@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Ai\Knowledge\ProductKnowledge;
+
 /*
  * Nền tảng AI dùng chung (xem docs/ai/WBS.md).
  * Mọi tính năng AI đi qua cùng một lớp: AiGateway (gọi LLM), Retriever (tìm kiếm ngữ nghĩa),
@@ -111,6 +113,6 @@ return [
     // Mỗi nguồn tri thức = một "collection". Thêm tính năng mới: viết class implement
     // App\Contracts\Ai\KnowledgeSource rồi khai báo vào đây.
     'knowledge' => [
-        'products' => App\Services\Ai\Knowledge\ProductKnowledge::class,
+        'products' => ProductKnowledge::class,
     ],
 ];

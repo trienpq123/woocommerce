@@ -16,7 +16,7 @@ return new class extends Migration
             Schema::table('product_variant_values', function (Blueprint $table) {
                 $table->dropUnique('product_variant_attribute_value_id_unique');
             });
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // If the index doesn't exist or can't be dropped (e.g., due to foreign key constraints), do nothing
         }
     }
@@ -31,7 +31,7 @@ return new class extends Migration
             Schema::table('product_variant_values', function (Blueprint $table) {
                 $table->unique('attribute_value_id', 'product_variant_attribute_value_id_unique');
             });
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // If the index already exists, do nothing
         }
     }

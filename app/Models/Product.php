@@ -95,7 +95,7 @@ class Product extends Model implements HasMedia
 
     public function reviews(): HasMany
     {
-        return $this->hasMany(\App\Models\Review::class)->where('is_approved', true);
+        return $this->hasMany(Review::class)->where('is_approved', true);
     }
 
     public function getAverageRatingAttribute(): float

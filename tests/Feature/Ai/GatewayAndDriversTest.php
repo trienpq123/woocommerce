@@ -2,16 +2,19 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Contracts\Ai\LlmClient;
 use App\Models\AiUsageLog;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiManager;
 use App\Services\Ai\Data\LlmRequest;
+use App\Services\Ai\Data\LlmResponse;
 use App\Services\Ai\Embedding\OpenAiCompatibleEmbedder;
 use App\Services\Ai\Exceptions\AiBudgetExceededException;
 use App\Services\Ai\Exceptions\AiDisabledException;
 use App\Services\Ai\Exceptions\AiException;
 use App\Services\Ai\Llm\AnthropicClient;
 use App\Services\Ai\PiiRedactor;
+use App\Services\Ai\Retriever;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -70,14 +73,14 @@ class GatewayAndDriversTest extends AiTestCase
 
     public function test_provider_error_is_logged_and_wrapped(): void
     {
-        $this->app->instance(\App\Contracts\Ai\LlmClient::class, new class implements \App\Contracts\Ai\LlmClient
+        $this->app->instance(LlmClient::class, new class implements LlmClient
         {
             public function driver(): string
             {
                 return 'boom';
             }
 
-            public function complete(LlmRequest $request): \App\Services\Ai\Data\LlmResponse
+            public function complete(LlmRequest $request): LlmResponse
             {
                 throw new \RuntimeException('secret-detail');
             }
@@ -111,7 +114,7 @@ class GatewayAndDriversTest extends AiTestCase
         config(['ai.enabled' => false]);
 
         try {
-            app(\App\Services\Ai\Retriever::class)->retrieve('products', 'camera đẹp');
+            app(Retriever::class)->retrieve('products', 'camera đẹp');
             $this->fail('Retriever phải bị chặn khi AI tắt.');
         } catch (AiDisabledException) {
         }

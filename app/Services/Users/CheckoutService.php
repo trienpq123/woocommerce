@@ -7,6 +7,8 @@ use App\Enums\PaymentStatus;
 use App\Models\AdminNotification;
 use App\Models\Coupon;
 use App\Models\Orders;
+use App\Models\Product;
+use App\Models\ProductVariants;
 use App\Notifications\OrderConfirmation;
 use App\Repositories\Users\Contracts\OrdersRepositoryInterface;
 use Illuminate\Support\Facades\DB;
@@ -219,7 +221,7 @@ class CheckoutService
      * Lock the products/variants of the cart, validate stock on the locked rows and price every
      * line from the DB. Only product_id, variant id and quantity are taken from the cart.
      *
-     * @return array<int, array{product_id:int, category_id:?int, product:\App\Models\Product, variant:?\App\Models\ProductVariants, quantity:int, price:float, sub_total:float}>
+     * @return array<int, array{product_id:int, category_id:?int, product:Product, variant:?ProductVariants, quantity:int, price:float, sub_total:float}>
      */
     private function validateCartItems(array $carts): array
     {

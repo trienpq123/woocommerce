@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ProductStockStatus;
 use App\Models\Attribute;
 use App\Models\AttributeValue;
 use App\Models\Product;
@@ -117,7 +118,7 @@ class ProductVariantsSeeder extends Seeder
                 'title' => 'Hai san don le demo',
                 'slug' => 'hai-san-don-le-demo',
                 'stock_quantity' => 12,
-                'stock_status' => \App\Enums\ProductStockStatus::IN_STOCK->value,
+                'stock_status' => ProductStockStatus::IN_STOCK->value,
             ]);
         }
     }

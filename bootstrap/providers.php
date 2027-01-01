@@ -1,9 +1,15 @@
 <?php
 
+use App\Providers\AiServiceProvider;
+use App\Providers\AppServiceProvider;
+use App\Providers\PolicyServiceProvider;
+use App\Providers\RepositoryServiceProvider;
+use App\Providers\UserRepositoryProvider;
+
 return [
-    App\Providers\AiServiceProvider::class,
-    App\Providers\AppServiceProvider::class,
-    App\Providers\PolicyServiceProvider::class,
-    App\Providers\RepositoryServiceProvider::class,
-    App\Providers\UserRepositoryProvider::class,
+    AiServiceProvider::class,
+    AppServiceProvider::class,
+    PolicyServiceProvider::class,
+    RepositoryServiceProvider::class,
+    UserRepositoryProvider::class,
 ];

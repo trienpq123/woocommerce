@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Repositories\Contracts\PermissionRepositoryInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Spatie\Permission\Models\Role;
 
 class RoleService
@@ -23,7 +24,7 @@ class RoleService
      *
      * @param  array  $request  Optional filters for the roles, such as 'name'.
      * @param  int  $perPage  The number of roles per page for pagination. Default is 15.
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator Paginated list of roles.
+     * @return LengthAwarePaginator Paginated list of roles.
      */
     public function getAllRoles(array $request, int $perPage = 15)
     {
@@ -34,7 +35,7 @@ class RoleService
      * Retrieve a role by its ID.
      *
      * @param  $id  The ID of the role to retrieve.
-     * @return \Spatie\Permission\Models\Role || null The role with the given ID, or null if not found.
+     * @return Role || null The role with the given ID, or null if not found.
      */
     public function getRoleById($id): ?Role
     {

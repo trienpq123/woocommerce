@@ -18,7 +18,7 @@ return new class extends Migration
                     $table->dropUnique(['product_id', 'attribute_id', 'attribute_value_id']);
                 });
             }
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // If the table or index doesn't exist, do nothing
         }
     }
@@ -35,7 +35,7 @@ return new class extends Migration
                     $table->unique(['product_id', 'attribute_id', 'attribute_value_id'], 'product_attribute_attribute_value_id_unique');
                 });
             }
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // If the table or index doesn't exist, do nothing
         }
     }

@@ -5,9 +5,19 @@
 @endpush
 
 @section('head')
+  @if (config('app.portfolio_demo'))
   <script type="application/ld+json">
   {
-    "@context": "https://schema.org",
+    "@@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "{{ $product->title }}",
+    "description": "Synthetic portfolio demonstration, not offered for sale."
+  }
+  </script>
+  @else
+  <script type="application/ld+json">
+  {
+    "@@context": "https://schema.org",
     "@type": "Product",
     "name": "{{ $product->title }}",
     "description": "{{ \Illuminate\Support\Str::limit(strip_tags($product->description ?? ''), 200) }}",
@@ -34,6 +44,7 @@
     @endif
   }
   </script>
+  @endif
 @endsection
 
 @section('content')
@@ -78,7 +89,7 @@
     <section class="product-detail-hero">
       <div class="product-gallery-card">
         <div class="product-gallery-stage">
-          <span class="product-gallery-badge">Premium pick</span>
+          <span class="product-gallery-badge">{{ config('app.portfolio_demo') ? 'Sản phẩm mẫu' : 'Sản phẩm nổi bật' }}</span>
           <img
             id="mainProductImage"
             src="{{ $productImageUrls->first() }}"
@@ -126,15 +137,22 @@
             </div>
           </div>
 
+          @if (config('app.portfolio_demo'))
+          <div class="product-micro-meta">
+            <span><i class="fas fa-circle-info"></i> Dữ liệu minh họa</span>
+            <span>Không mở bán hoặc giao hàng</span>
+          </div>
+          @else
           <div class="product-micro-meta">
             <span><i class="fas fa-shield-heart"></i> Chính hãng 100%</span>
             <span><i class="fas fa-truck-fast"></i> Giao nhanh toàn quốc</span>
             <span><i class="fas fa-box-open"></i> Kiểm tra hàng trước khi nhận</span>
           </div>
 
+          @endif
           <div class="product-price-card p-price-detail">
             @if ($product->price > 0)
-              @if ($product->get_discount_percent() > 0)
+              @if (! config('app.portfolio_demo') && $product->get_discount_percent() > 0)
                 <span class="product-price-card__discount">{{ $product->get_discount_percent() }}</span>
                 <span class="product-price-card__sale">{{ number_format($product->sale_price ?? $product->price, 0, '.', ',') }}₫</span>
                 <span class="product-price-card__regular">{{ number_format($product->price, 0, '.', ',') }}₫</span>
@@ -177,6 +195,15 @@
             {{ $product->isOutOfStock() ? 'Sản phẩm đang hết hàng' : 'Sản phẩm còn hàng và sẵn sàng giao nhanh' }}
           </div>
 
+          @if (config('app.portfolio_demo'))
+          <div class="product-benefits-card">
+            <h3>Về bản demo</h3>
+            <ul>
+              <li>Giá, thông số và tồn kho đều là dữ liệu giả lập.</li>
+              <li>Bạn có thể xem danh mục và tìm kiếm sản phẩm; thanh toán đã được tắt.</li>
+            </ul>
+          </div>
+          @else
           <div class="product-benefits-card">
             <h3>Ưu đãi và quyền lợi khi mua</h3>
             <ul>
@@ -187,6 +214,7 @@
             </ul>
           </div>
 
+          @endif
           <div class="product-action-panel">
             <div class="product-quantity-box">
               <span>Số lượng</span>
@@ -197,6 +225,9 @@
               </div>
             </div>
 
+            @if (config('app.portfolio_demo'))
+              <p class="product-empty-state">Sản phẩm dùng để minh họa, không thể đặt mua.</p>
+            @else
             <div class="product-cta-row">
               <button
                 data-btn-type="add-cart"
@@ -211,6 +242,7 @@
                 Mua ngay
               </button>
             </div>
+            @endif
           </div>
         </section>
 
@@ -242,7 +274,7 @@
     <section class="product-story-section">
       <div class="product-story-copy surface-card">
         <span class="section-chip"><i class="fas fa-sparkles"></i> Điểm nổi bật</span>
-        <h2>Thiết kế mạnh mẽ, trải nghiệm mượt và cách trình bày thông tin dễ quyết định hơn.</h2>
+        <h2>Thông tin sản phẩm</h2>
         <div class="product-story-body">
           {!! $product->description
             ? $product->description
@@ -429,8 +461,12 @@
         @else
           <div class="product-empty-state">
             <i class="fas fa-user-lock"></i>
-            <h3>Cần đăng nhập để viết đánh giá</h3>
-            <p><a href="{{ route('login') }}">Đăng nhập</a> để chia sẻ nhận xét sau khi trải nghiệm sản phẩm.</p>
+            @if (config('app.portfolio_demo'))
+              <h3>Reviews disabled in the public demo</h3>
+            @else
+              <h3>Cần đăng nhập để viết đánh giá</h3>
+              <p><a href="{{ route('login') }}">Đăng nhập</a> để chia sẻ nhận xét sau khi trải nghiệm sản phẩm.</p>
+            @endif
           </div>
         @endauth
       </div>
@@ -446,7 +482,7 @@
           <div class="section-heading__copy">
             <span class="section-chip"><i class="fas fa-bolt"></i> Gợi ý thêm</span>
             <h2 class="mt-3">Sản phẩm tương tự</h2>
-            <p>Những lựa chọn cùng tệp nhu cầu để người dùng so sánh nhanh và chốt đơn dễ hơn.</p>
+            <p>Khám phá các sản phẩm khác trong cùng danh mục.</p>
           </div>
         </div>
 
@@ -463,7 +499,8 @@
 @push('scripts')
   @php
     $productScriptData = [
-      'id'               => $product->id,
+      'portfolio_demo'   => config('app.portfolio_demo'),
+    'id'               => $product->id,
     'title'            => $product->title,
     'slug'             => $product->slug,
     'image'            => $product->image,

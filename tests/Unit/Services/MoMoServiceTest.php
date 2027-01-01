@@ -2,10 +2,14 @@
 
 namespace Tests\Unit\Services;
 
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Models\Orders;
 use App\Models\PaymentTransaction;
 use App\Services\Payment\MoMoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -127,7 +131,7 @@ class MoMoServiceTest extends TestCase
         ]);
 
         $order = Orders::factory()->create([
-            'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
+            'payment_method' => PaymentMethod::MOMO->value,
             'total' => 100000,
         ]);
 
@@ -156,7 +160,7 @@ class MoMoServiceTest extends TestCase
         ]);
 
         $order = Orders::factory()->create([
-            'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
+            'payment_method' => PaymentMethod::MOMO->value,
             'total' => 100000,
         ]);
 
@@ -172,12 +176,12 @@ class MoMoServiceTest extends TestCase
         // Arrange: Fake HTTP timeout
         Http::fake([
             'test-payment.momo.vn/*' => function () {
-                throw new \Illuminate\Http\Client\ConnectionException('Connection timed out');
+                throw new ConnectionException('Connection timed out');
             },
         ]);
 
         $order = Orders::factory()->create([
-            'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
+            'payment_method' => PaymentMethod::MOMO->value,
             'total' => 100000,
         ]);
 
@@ -199,7 +203,7 @@ class MoMoServiceTest extends TestCase
         ]);
 
         $order = Orders::factory()->create([
-            'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
+            'payment_method' => PaymentMethod::MOMO->value,
             'total' => 100000,
         ]);
 
@@ -220,8 +224,8 @@ class MoMoServiceTest extends TestCase
     {
         // Arrange
         $order = Orders::factory()->create([
-            'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
-            'payment_status' => \App\Enums\PaymentStatus::PROCESS->value,
+            'payment_method' => PaymentMethod::MOMO->value,
+            'payment_status' => PaymentStatus::PROCESS->value,
             'total' => 100000,
         ]);
 
@@ -233,8 +237,8 @@ class MoMoServiceTest extends TestCase
 
         // Assert 1: update order status
         $order->refresh();
-        $this->assertEquals(\App\Enums\PaymentStatus::CONFIRM->value, $order->payment_status->value);
-        $this->assertEquals(\App\Enums\OrderStatus::PROCESS->value, $order->status->value);
+        $this->assertEquals(PaymentStatus::CONFIRM->value, $order->payment_status->value);
+        $this->assertEquals(OrderStatus::PROCESS->value, $order->status->value);
 
         // Assert 2: PaymentTransaction
         $this->assertDatabaseHas('payment_transactions', [
@@ -250,8 +254,8 @@ class MoMoServiceTest extends TestCase
     {
         // Arrange
         $order = Orders::factory()->create([
-            'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
-            'payment_status' => \App\Enums\PaymentStatus::PROCESS->value,
+            'payment_method' => PaymentMethod::MOMO->value,
+            'payment_status' => PaymentStatus::PROCESS->value,
         ]);
 
         $ipnData = $this->buildValidIpnData(resultCode: 1001);
@@ -261,8 +265,8 @@ class MoMoServiceTest extends TestCase
 
         // Assert
         $order->refresh();
-        $this->assertEquals(\App\Enums\PaymentStatus::CANCELLED->value, $order->payment_status->value);
-        $this->assertEquals(\App\Enums\OrderStatus::CANCEL->value, $order->status->value);
+        $this->assertEquals(PaymentStatus::CANCELLED->value, $order->payment_status->value);
+        $this->assertEquals(OrderStatus::CANCEL->value, $order->status->value);
 
         $this->assertDatabaseHas('payment_transactions', [
             'order_id' => $order->id,
@@ -275,8 +279,8 @@ class MoMoServiceTest extends TestCase
     {
         // Arrange
         $order = Orders::factory()->create([
-            'payment_method' => \App\Enums\PaymentMethod::MOMO->value,
-            'payment_status' => \App\Enums\PaymentStatus::PROCESS->value,
+            'payment_method' => PaymentMethod::MOMO->value,
+            'payment_status' => PaymentStatus::PROCESS->value,
             'total' => 100000,
         ]);
 

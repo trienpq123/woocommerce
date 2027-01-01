@@ -5,7 +5,6 @@ namespace App\Mail;
 use App\Models\Orders;
 use App\Services\Invoices\InvoiceService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -21,8 +20,7 @@ class OrderConfirmation extends Mailable
      */
     public function __construct(
         protected Orders $order
-    ) {
-    }
+    ) {}
 
     /**
      * Get the message envelope.
@@ -56,8 +54,9 @@ class OrderConfirmation extends Mailable
     {
         $invoiceService = app(InvoiceService::class);
         $path = $invoiceService->handle($this->order);
+
         return [
-            Attachment::fromStorage($path)
+            Attachment::fromStorage($path),
         ];
     }
 }

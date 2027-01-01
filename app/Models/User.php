@@ -87,7 +87,7 @@ class User extends Authenticatable
 
     public function addresses()
     {
-        return $this->hasMany(\App\Models\UserAddress::class)->orderByDesc('is_default');
+        return $this->hasMany(UserAddress::class)->orderByDesc('is_default');
     }
 
     // Custom Verify Email

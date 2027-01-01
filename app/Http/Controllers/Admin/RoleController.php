@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RoleRequest;
 use App\Services\Admin\RoleService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class RoleController extends Controller
 {
@@ -118,7 +119,7 @@ class RoleController extends Controller
     /**
      * Format permissions collection as HTML badges
      *
-     * @param  \Illuminate\Support\Collection  $permissions
+     * @param  Collection  $permissions
      * @return string
      */
     private function formatPermissionsAsHtml($permissions)

@@ -4,10 +4,12 @@ namespace Tests\Unit\Services\Admin;
 
 use App\Models\Article;
 use App\Models\Tags;
+use App\Models\User;
 use App\Repositories\Contracts\ArticleRepositoryInterface;
 use App\Repositories\Contracts\TagRepositoryInterface;
 use App\Services\Admin\ArticleService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -161,7 +163,7 @@ class ArticleServiceTest extends TestCase
     public function test_create_article_sets_author_id_from_authenticated_user(): void
     {
         // Arrange: Fake authenticated user
-        $user = \App\Models\User::factory()->create(['id' => 42]);
+        $user = User::factory()->create(['id' => 42]);
         Auth::login($user);
 
         $article = new Article(['title' => 'New Article', 'author_id' => 42]);
@@ -200,7 +202,7 @@ class ArticleServiceTest extends TestCase
         // Arrange
         Storage::fake('public');
 
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
         Auth::login($user);
 
         $fakeImage = UploadedFile::fake()->image('article.jpg');
@@ -239,7 +241,7 @@ class ArticleServiceTest extends TestCase
     public function test_create_article_skips_image_upload_when_not_provided(): void
     {
         // Arrange
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
         Auth::login($user);
 
         $article = new Article(['title' => 'Article without Image']);
@@ -271,7 +273,7 @@ class ArticleServiceTest extends TestCase
     public function test_create_article_syncs_tags_when_provided(): void
     {
         // Arrange
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
         Auth::login($user);
 
         // Mock tags
@@ -290,7 +292,7 @@ class ArticleServiceTest extends TestCase
             ->onlyMethods(['tags'])
             ->getMock();
 
-        $mockTagsRelation = $this->createMock(\Illuminate\Database\Eloquent\Relations\BelongsToMany::class);
+        $mockTagsRelation = $this->createMock(BelongsToMany::class);
         $mockTagsRelation
             ->expects($this->once())
             ->method('sync')
@@ -316,7 +318,7 @@ class ArticleServiceTest extends TestCase
     public function test_create_article_skips_tag_sync_when_tags_empty(): void
     {
         // Arrange
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
         Auth::login($user);
 
         // TagRepository KHÔNG được gọi
@@ -402,7 +404,7 @@ class ArticleServiceTest extends TestCase
             }))
             ->willReturn(true);
 
-        $mockTagsRelation = $this->createMock(\Illuminate\Database\Eloquent\Relations\BelongsToMany::class);
+        $mockTagsRelation = $this->createMock(BelongsToMany::class);
         $existingArticle->method('tags')->willReturn($mockTagsRelation);
 
         // Act
@@ -440,7 +442,7 @@ class ArticleServiceTest extends TestCase
             }))
             ->willReturn(true);
 
-        $mockTagsRelation = $this->createMock(\Illuminate\Database\Eloquent\Relations\BelongsToMany::class);
+        $mockTagsRelation = $this->createMock(BelongsToMany::class);
         $existingArticle->method('tags')->willReturn($mockTagsRelation);
 
         // Act
@@ -475,7 +477,7 @@ class ArticleServiceTest extends TestCase
 
         $existingArticle->method('update')->willReturn(true);
 
-        $mockTagsRelation = $this->createMock(\Illuminate\Database\Eloquent\Relations\BelongsToMany::class);
+        $mockTagsRelation = $this->createMock(BelongsToMany::class);
         $mockTagsRelation
             ->expects($this->once())
             ->method('sync')

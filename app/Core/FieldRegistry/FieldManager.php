@@ -19,7 +19,7 @@ class FieldManager
     public static function all(): array
     {
         if (self::$fields === null) {
-            self::$fields = require __DIR__ . '/Config/fields.php';
+            self::$fields = require __DIR__.'/Config/fields.php';
         }
 
         return self::$fields;

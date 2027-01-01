@@ -18,30 +18,30 @@ class ShippingController extends Controller
     {
         $request->validate([
             'to_district_id' => 'required|integer',
-            'to_ward_code'   => 'required|string',
-            'weight'         => 'nullable|integer|min:1',
+            'to_ward_code' => 'required|string',
+            'weight' => 'nullable|integer|min:1',
         ]);
 
         $result = $this->ghnService->calculateFee([
             'to_district_id' => $request->to_district_id,
-            'to_ward_code'   => $request->to_ward_code,
-            'weight'         => $request->weight ?? 500,
+            'to_ward_code' => $request->to_ward_code,
+            'weight' => $request->weight ?? 500,
         ]);
 
         if ($result['success']) {
             return response()->json([
                 'success' => true,
-                'fee'     => $result['fee'],
-                'fee_formatted' => number_format($result['fee'], 0, '.', ',') . '₫',
+                'fee' => $result['fee'],
+                'fee_formatted' => number_format($result['fee'], 0, '.', ',').'₫',
             ]);
         }
 
         // Fallback fee if GHN not configured
         return response()->json([
-            'success'       => true,
-            'fee'           => 30000,
+            'success' => true,
+            'fee' => 30000,
             'fee_formatted' => '30,000₫',
-            'fallback'      => true,
+            'fallback' => true,
         ]);
     }
 }

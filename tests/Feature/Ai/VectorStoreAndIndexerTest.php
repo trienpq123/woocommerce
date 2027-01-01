@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Contracts\Ai\Embedder;
 use App\Contracts\Ai\KnowledgeSource;
 use App\Contracts\Ai\VectorStore;
 use App\Models\AiDocument;
 use App\Services\Ai\Data\Document;
+use App\Services\Ai\Exceptions\AiException;
 use App\Services\Ai\Indexer;
 use App\Services\Ai\Retriever;
+use Tests\Support\Ai\FakeEmbedder;
 
 class VectorStoreAndIndexerTest extends AiTestCase
 {
@@ -63,8 +66,8 @@ class VectorStoreAndIndexerTest extends AiTestCase
     {
         app(Indexer::class)->indexCollection('test');
 
-        $other = new \Tests\Support\Ai\FakeEmbedder(32);
-        $this->app->instance(\App\Contracts\Ai\Embedder::class, $other);
+        $other = new FakeEmbedder(32);
+        $this->app->instance(Embedder::class, $other);
 
         $result = $this->app->make(Indexer::class)->indexCollection('test');
 
@@ -116,7 +119,7 @@ class VectorStoreAndIndexerTest extends AiTestCase
     {
         $this->items = ['1' => 'Liên hệ 0912345678 hoặc ban@shop.vn để đặt hàng'];
         $captured = [];
-        $this->app->instance(\App\Contracts\Ai\Embedder::class, new class($captured) extends \Tests\Support\Ai\FakeEmbedder
+        $this->app->instance(Embedder::class, new class($captured) extends FakeEmbedder
         {
             public function __construct(public array &$seen)
             {
@@ -140,19 +143,19 @@ class VectorStoreAndIndexerTest extends AiTestCase
     {
         app(Indexer::class)->indexCollection('test');
 
-        $failing = new class extends \Tests\Support\Ai\FakeEmbedder
+        $failing = new class extends FakeEmbedder
         {
             public function embed(array $texts): array
             {
-                throw new \App\Services\Ai\Exceptions\AiException('API down');
+                throw new AiException('API down');
             }
         };
-        $this->app->instance(\App\Contracts\Ai\Embedder::class, $failing);
+        $this->app->instance(Embedder::class, $failing);
 
         try {
             $this->app->make(Indexer::class)->indexCollection('test', fresh: true);
             $this->fail('Phải ném AiException.');
-        } catch (\App\Services\Ai\Exceptions\AiException) {
+        } catch (AiException) {
         }
 
         $this->assertSame(3, AiDocument::where('collection', 'test')->count(), 'Dữ liệu cũ phải còn nguyên khi nhúng lỗi.');

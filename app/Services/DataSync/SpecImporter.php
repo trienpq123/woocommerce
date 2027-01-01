@@ -22,13 +22,14 @@ class SpecImporter
     public function importFromUrl(Product $product, string $url): array
     {
         $rawSpecs = $this->parser->parse($url);
+
         return $this->import($product, $rawSpecs);
     }
 
     /**
      * Import từ mảng specs đã có sẵn (không crawl).
      *
-     * @param  array $rawSpecs  ['spec_key' => 'value', ...]
+     * @param  array  $rawSpecs  ['spec_key' => 'value', ...]
      */
     public function import(Product $product, array $rawSpecs): array
     {
@@ -36,7 +37,7 @@ class SpecImporter
             return [];
         }
 
-        $fields  = FieldManager::all();
+        $fields = FieldManager::all();
         $records = [];
 
         foreach ($rawSpecs as $key => $value) {
@@ -44,13 +45,13 @@ class SpecImporter
                 continue; // bỏ qua key không có trong registry
             }
             $records[] = [
-                'product_id'  => $product->id,
-                'spec_key'    => $key,
-                'spec_label'  => $fields[$key]['label'],
-                'spec_value'  => $value,
-                'sort_order'  => $fields[$key]['sort_order'] ?? 99,
-                'created_at'  => now(),
-                'updated_at'  => now(),
+                'product_id' => $product->id,
+                'spec_key' => $key,
+                'spec_label' => $fields[$key]['label'],
+                'spec_value' => $value,
+                'sort_order' => $fields[$key]['sort_order'] ?? 99,
+                'created_at' => now(),
+                'updated_at' => now(),
             ];
         }
 
@@ -68,7 +69,7 @@ class SpecImporter
             ProductSpec::insert($records);
         });
 
-        Log::info("SpecImporter: imported " . count($records) . " specs for product #{$product->id}");
+        Log::info('SpecImporter: imported '.count($records)." specs for product #{$product->id}");
 
         return $records;
     }
@@ -88,9 +89,9 @@ class SpecImporter
                 ProductSpec::updateOrCreate(
                     ['product_id' => $product->id, 'spec_key' => $key],
                     [
-                        'spec_label'  => $fields[$key]['label'],
-                        'spec_value'  => $value,
-                        'sort_order'  => $fields[$key]['sort_order'] ?? 99,
+                        'spec_label' => $fields[$key]['label'],
+                        'spec_value' => $value,
+                        'sort_order' => $fields[$key]['sort_order'] ?? 99,
                     ]
                 );
             }

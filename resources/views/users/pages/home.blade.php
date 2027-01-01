@@ -5,36 +5,38 @@
   <main class="storefront-main container mx-auto px-4 py-8">
     <section class="home-hero-grid mb-8">
       <div class="page-hero home-hero-grid__intro">
-        <span class="page-hero__eyebrow"><i class="fas fa-sparkles"></i> Premium tech storefront</span>
-        <h1 class="page-hero__title">Chon dung thiet bi. Mua sam nhanh. Trai nghiem dep va can doi hon.</h1>
+        <span class="page-hero__eyebrow"><i class="fas fa-sparkles"></i> {{ config('app.portfolio_demo') ? 'Dự án kỹ thuật cá nhân' : 'Cửa hàng công nghệ' }}</span>
+        <h1 class="page-hero__title">{{ config('app.portfolio_demo') ? 'Thương mại điện tử, từ danh mục đến xử lý đơn hàng.' : 'Chọn đúng thiết bị cho nhu cầu của bạn.' }}</h1>
         <p class="page-hero__description">
-          Giao dien trang chu da duoc can lai theo huong gon hon, day du hon va co trong tam ro rang: danh muc, san pham noi bat va noi dung tin tuc deu co dien tich hien thi hop ly.
+          {{ config('app.portfolio_demo') ? 'Khám phá cách Laravel tổ chức danh mục, tìm kiếm và dữ liệu sản phẩm. Bản demo công khai chỉ sử dụng dữ liệu giả lập và không thực hiện giao dịch.' : 'Khám phá danh mục, sản phẩm nổi bật và tin tức công nghệ.' }}
         </p>
         <div class="page-hero__actions">
-          <a href="{{ route('search') }}" class="brand-button"><i class="fas fa-bag-shopping"></i> Mua ngay</a>
-          <a href="{{ route('blog') }}" class="brand-button-secondary"><i class="fas fa-newspaper"></i> Doc tin cong nghe</a>
+          <a href="{{ route('search') }}" class="brand-button"><i class="fas fa-bag-shopping"></i> {{ config('app.portfolio_demo') ? 'Xem danh mục demo' : 'Xem sản phẩm' }}</a>
+          <a href="{{ route('blog') }}" class="brand-button-secondary"><i class="fas fa-newspaper"></i> Đọc bài viết</a>
         </div>
 
         <div class="home-hero-metrics">
           <div class="home-hero-metrics__item">
-            <strong>{{ $featuredProducts->count() }}+</strong>
-            <span>San pham dang co san</span>
+            <strong>{{ $featuredProducts->count() }}</strong>
+            <span>Sản phẩm nổi bật</span>
           </div>
           <div class="home-hero-metrics__item">
             <strong>{{ $categories->count() }}</strong>
-            <span>Danh muc mua sam</span>
+            <span>Danh mục</span>
           </div>
           <div class="home-hero-metrics__item">
             <strong>{{ $articles->count() }}</strong>
-            <span>Bai viet moi</span>
+            <span>Bài viết</span>
           </div>
         </div>
 
+        @unless (config('app.portfolio_demo'))
         <div class="home-trust-strip">
           <span><i class="fas fa-circle-check"></i> Hàng chính hãng</span>
           <span><i class="fas fa-truck-fast"></i> Giao nhanh toàn quốc</span>
           <span><i class="fas fa-credit-card"></i> Trả góp linh hoạt</span>
         </div>
+        @endunless
       </div>
 
       <div class="home-hero-grid__visual">
@@ -107,12 +109,12 @@
     <section class="mb-8 surface-card p-6">
       <div class="section-heading">
         <div class="section-heading__copy">
-          <span class="section-chip"><i class="fas fa-fire"></i> Best sellers</span>
+          <span class="section-chip"><i class="fas fa-fire"></i> {{ config('app.portfolio_demo') ? 'Danh mục mẫu' : 'Sản phẩm nổi bật' }}</span>
           <h2 class="mt-3">Sản phẩm nổi bật</h2>
-          <p>Cach trinh bay moi tap trung vao hinh anh, gia va muc gia tri de nguoi dung ra quyet dinh nhanh hon.</p>
+          <p>Xem thông tin, hình ảnh và giá của từng sản phẩm.</p>
         </div>
         <div class="section-heading__actions">
-          <a href="{{ route('search') }}" class="brand-button-secondary"><i class="fas fa-border-all"></i> Xem catalog</a>
+          <a href="{{ route('search') }}" class="brand-button-secondary"><i class="fas fa-border-all"></i> Xem tất cả</a>
         </div>
       </div>
       <div class="home-products-grid">
@@ -125,9 +127,9 @@
     <section class="mb-8 surface-card p-6">
       <div class="section-heading">
         <div class="section-heading__copy">
-          <span class="section-chip"><i class="fas fa-layer-group"></i> Smart navigation</span>
+          <span class="section-chip"><i class="fas fa-layer-group"></i> Danh mục</span>
           <h2 class="mt-3">Danh mục sản phẩm</h2>
-          <p>Mega menu va category cards da duoc dong bo de tao mot he thong dieu huong ro rang va dep mat.</p>
+          <p>Tìm sản phẩm theo nhóm thiết bị.</p>
         </div>
       </div>
       <div class="home-categories-grid">
@@ -140,9 +142,9 @@
     <section class="mb-8 surface-card p-6">
       <div class="section-heading">
         <div class="section-heading__copy">
-          <span class="section-chip"><i class="fas fa-satellite-dish"></i> Editorial hub</span>
+          <span class="section-chip"><i class="fas fa-satellite-dish"></i> Bài viết</span>
           <h2 class="mt-3">Tin tức</h2>
-          <p>Noi dung duoc dat trong bo the dong nhat voi storefront de toan bo trai nghiem giu mot ngôn ngu thiet ke.</p>
+          <p>{{ config('app.portfolio_demo') ? 'Góc kỹ thuật: cách hệ thống xử lý nghiệp vụ thương mại điện tử.' : 'Cập nhật thông tin và kiến thức công nghệ.' }}</p>
         </div>
       </div>
       <div class="flex flex-wrap gap-4 mb-8">
@@ -166,7 +168,7 @@
         <div class="home-empty-state">
           <i class="fas fa-newspaper"></i>
           <h3>Chưa có bài viết nổi bật</h3>
-          <p>Khi dữ liệu tin tức được cập nhật, khu vực editorial sẽ hiển thị đẹp và cân đối ngay tại đây.</p>
+          <p>Quay lại sau để xem bài viết mới.</p>
         </div>
       @endif
     </section>

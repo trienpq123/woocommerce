@@ -11,8 +11,8 @@ class ReviewController extends Controller
     public function index(Request $request)
     {
         $reviews = Review::with(['product', 'user'])
-            ->when($request->status === 'pending', fn($q) => $q->where('is_approved', false))
-            ->when($request->status === 'approved', fn($q) => $q->where('is_approved', true))
+            ->when($request->status === 'pending', fn ($q) => $q->where('is_approved', false))
+            ->when($request->status === 'approved', fn ($q) => $q->where('is_approved', true))
             ->latest()
             ->paginate(20);
 
@@ -22,6 +22,7 @@ class ReviewController extends Controller
     public function show(int $id)
     {
         $review = Review::with(['product', 'user', 'order'])->findOrFail($id);
+
         return view('admin.pages.review.show', compact('review'));
     }
 
@@ -36,6 +37,7 @@ class ReviewController extends Controller
     public function destroy(int $id)
     {
         Review::findOrFail($id)->delete();
+
         return back()->with('success', 'Đã xóa đánh giá.');
     }
 }

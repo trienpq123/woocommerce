@@ -3,8 +3,14 @@
 namespace Tests\Unit\Services;
 
 use App\Enums\PaymentMethod;
+use App\Models\Coupon;
+use App\Models\Product;
+use App\Models\User;
+use App\Repositories\Users\Contracts\OrdersRepositoryInterface;
+use App\Repositories\Users\OrderRepository;
 use App\Services\Users\CheckoutService;
 use App\Services\Users\CouponService;
+use App\Services\Users\ProductService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Session;
 use Tests\TestCase;
@@ -19,15 +25,15 @@ class CheckoutServiceTest extends TestCase
 
     private CouponService $couponService;
 
-    private \App\Services\Users\ProductService $productService;
+    private ProductService $productService;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->couponService = new CouponService;
-        $this->productService = new \App\Services\Users\ProductService;
-        $this->mockOrderRepository = $this->createMock(\App\Repositories\Users\Contracts\OrdersRepositoryInterface::class);
+        $this->productService = new ProductService;
+        $this->mockOrderRepository = $this->createMock(OrdersRepositoryInterface::class);
         $this->checkoutService = new CheckoutService($this->mockOrderRepository, $this->couponService, $this->productService);
     }
 
@@ -91,21 +97,21 @@ class CheckoutServiceTest extends TestCase
      */
     public function test_create_order_rollback_khi_loi_giua_chung(): void
     {
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
         $this->actingAs($user);
 
-        $p1 = \App\Models\Product::factory()->create(['price' => 100000, 'sale_price' => 0, 'stock_quantity' => 5]);
-        $p2 = \App\Models\Product::factory()->create(['price' => 50000, 'sale_price' => 0, 'stock_quantity' => 5]);
-        $coupon = \App\Models\Coupon::factory()->active()->percent(10)->create();
+        $p1 = Product::factory()->create(['price' => 100000, 'sale_price' => 0, 'stock_quantity' => 5]);
+        $p2 = Product::factory()->create(['price' => 50000, 'sale_price' => 0, 'stock_quantity' => 5]);
+        $coupon = Coupon::factory()->active()->percent(10)->create();
 
         // Lần trừ kho thứ nhất chạy thật, lần thứ hai ném lỗi
-        $productService = \Mockery::mock(\App\Services\Users\ProductService::class)->makePartial();
+        $productService = \Mockery::mock(ProductService::class)->makePartial();
         $productService->shouldReceive('decrementStock')->once()->ordered()->passthru();
         $productService->shouldReceive('decrementStock')->once()->ordered()
             ->andThrow(new \RuntimeException('Mô phỏng lỗi giữa chừng'));
 
         $service = new CheckoutService(
-            new \App\Repositories\Users\OrderRepository,
+            new OrderRepository,
             new CouponService,
             $productService
         );
@@ -145,10 +151,10 @@ class CheckoutServiceTest extends TestCase
      */
     public function test_create_order_tu_choi_toan_bo_khi_mot_dong_vuot_ton_kho(): void
     {
-        $this->actingAs(\App\Models\User::factory()->create());
+        $this->actingAs(User::factory()->create());
 
-        $ok = \App\Models\Product::factory()->create(['price' => 100000, 'sale_price' => 0, 'stock_quantity' => 5]);
-        $low = \App\Models\Product::factory()->create(['price' => 50000, 'sale_price' => 0, 'stock_quantity' => 1]);
+        $ok = Product::factory()->create(['price' => 100000, 'sale_price' => 0, 'stock_quantity' => 5]);
+        $low = Product::factory()->create(['price' => 50000, 'sale_price' => 0, 'stock_quantity' => 1]);
 
         $service = app(CheckoutService::class);
 

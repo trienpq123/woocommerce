@@ -23,7 +23,7 @@ class TopicService
     /**
      * Create a new topic.
      *
-     * @return \App\Models\Topic
+     * @return Topic
      */
     public function create(array $data)
     {

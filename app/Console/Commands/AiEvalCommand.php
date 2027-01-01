@@ -8,6 +8,7 @@ use App\Services\Ai\Exceptions\AiException;
 use App\Services\Ai\KnowledgeRegistry;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 class AiEvalCommand extends Command
 {
@@ -79,7 +80,7 @@ class AiEvalCommand extends Command
                 '  %s %s %s',
                 $r['passed'] ? '<info>OK  </info>' : '<error>FAIL</error>',
                 $r['rank'] ? "(hạng {$r['rank']})" : ($r['case']->isNegative() ? '(ngoài phạm vi)' : '(không thấy)'),
-                \Symfony\Component\Console\Formatter\OutputFormatter::escape($r['case']->label ?: $r['case']->question),
+                OutputFormatter::escape($r['case']->label ?: $r['case']->question),
             ));
             if (! $r['passed']) {
                 $this->line('       trả về: '.($r['hits'] === [] ? '(không có kết quả vượt ngưỡng)' : '#'.implode(', #', $r['hits'])));

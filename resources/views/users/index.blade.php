@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>@yield('title', 'HoangHaMobile')</title>
+  <title>@if (config('app.portfolio_demo')) Laravel Commerce Lab · Portfolio Demo @else @yield('title', 'HoangHaMobile') @endif</title>
   @yield('head')
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -23,8 +23,13 @@
 
 </head>
 
-<body class="brand-storefront antialiased">
+<body class="brand-storefront antialiased{{ config('app.portfolio_demo') ? ' brand-storefront--demo' : '' }}">
   <div class="brand-shell">
+  @if (config('app.portfolio_demo'))
+    <div role="status" style="background:#0f172a;color:white;text-align:center;padding:10px 16px;font-size:14px">
+      Bản demo portfolio · Dữ liệu giả lập. Đăng nhập, đặt hàng, thanh toán và tích hợp AI đã tắt.
+    </div>
+  @endif
   @include('users.components.header')
 
   @include('users.layouts.nav')
@@ -38,7 +43,9 @@
   @endif
 
   {{-- Auth modal (guest login popup) --}}
-  @include('users.partials.auth-modal')
+  @unless (config('app.portfolio_demo'))
+    @include('users.partials.auth-modal')
+  @endunless
 
   {{-- jquery --}}
   <script src="{{ asset('users/assets/js/jquery.min.js') }}"></script>

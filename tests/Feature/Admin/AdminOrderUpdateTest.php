@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Contracts\CancelsOrders;
 use App\Enums\AdminStatus;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\RoleStatus;
 use App\Models\Admin;
@@ -57,7 +58,7 @@ class AdminOrderUpdateTest extends TestCase
     private function makeOrder(array $attributes = []): Orders
     {
         $order = Orders::factory()->create(array_merge([
-            'payment_method' => \App\Enums\PaymentMethod::COD->value,
+            'payment_method' => PaymentMethod::COD->value,
             'status' => OrderStatus::PROCESS->value,
             'payment_status' => PaymentStatus::PROCESS->value,
             'total' => 500000,

@@ -14,7 +14,13 @@ class PiiRedactor
 
     public function redact(string $text): string
     {
-        $text = mb_substr($text, 0, self::MAX_LENGTH);
+        // PHP 8.3 may replace malformed bytes during mb_substr instead of preserving them.
+        // Reject invalid input before truncating so this boundary always fails closed.
+        if (! mb_check_encoding($text, 'UTF-8')) {
+            return '';
+        }
+
+        $text = mb_substr($text, 0, self::MAX_LENGTH, 'UTF-8');
 
         $patterns = [
             '/[\w.%+\-]{1,64}@[\w.\-]{1,190}\.[a-z]{2,}/iu' => '[email]',
